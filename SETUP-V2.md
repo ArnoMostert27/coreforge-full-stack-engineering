@@ -138,3 +138,17 @@ Until the keys are set, email is simply off. Everything else works.
 - **Chat:** as an admin, open Chat → **Create default channels** (mirrors your Discord list). Add more with **+**.
 - **Rules of Engagement:** paste the PDF content into `src/content/rulesOfEngagement.js`, then set `pending: false`.
 - **Team names:** names come from Administration records. Give everyone a first and last name there so mentions and approvals show real names.
+
+## 4. Daily Briefing AI (Claude, capped at R50 a month)
+
+The briefing page works without any of this. These steps switch on the AI summary and the "Ask about your briefing" chat.
+
+1. **Anthropic account:** sign up at console.anthropic.com. Buy the minimum credit ($5). Leave **auto-reload OFF**, so the account can never charge more than you loaded.
+2. **API key:** Console → API Keys → Create key. Copy it.
+3. **Vercel:** Project → Settings → Environment Variables → add `ANTHROPIC_API_KEY` (all environments). Do **not** prefix it with `VITE_`; it must never reach the browser.
+4. **Redeploy** in Vercel so the function picks up the key.
+5. **Firestore rules:** add the `aiUsage` block (it records the month's spend so the R50 cap holds).
+
+How the cap works: every AI call goes through `/api/briefing-ai`. Before calling Claude it reads this month's spend from `aiUsage/{YYYY-MM}` and refuses once the next call could pass R50. The month resets on the 1st (SA time). The meter in the chat panel shows the team's spend.
+
+AI does not run under `npm run dev` (Vite has no `/api`). Test it on the Vercel URL.

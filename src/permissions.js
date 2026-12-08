@@ -7,7 +7,7 @@
 // this map does not protect the data on its own.
 
 // Routes every role can open (V2 company-wide features).
-const EVERYONE = ["/chat", "/improvements", "/rules-of-engagement", "/document-templates", "/calendar", "/notifications", "/search"];
+const EVERYONE = ["/briefing", "/chat", "/improvements", "/rules-of-engagement", "/document-templates", "/calendar", "/notifications", "/search"];
 
 export const ROLE_ACCESS = {
   admin: "*", // all routes

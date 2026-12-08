@@ -26,7 +26,7 @@ function Login() {
 
     try {
       await signInWithEmailAndPassword(auth, email, password);
-      navigate("/dashboard");
+      navigate("/briefing");
     } catch (err) {
       setError(mapAuthError(err.code));
     } finally {

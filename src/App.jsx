@@ -7,6 +7,7 @@ import AppLayout from "./components/AppLayout";
 import ComingSoon from "./components/ComingSoon";
 import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
+import Briefing from "./pages/Briefing";
 import Projects from "./pages/Projects";
 import Tasks from "./pages/Tasks";
 import Kanban from "./pages/Kanban";
@@ -36,6 +37,7 @@ import { NAV_SECTIONS } from "./navigation";
 
 const IMPLEMENTED = {
   "/dashboard": Dashboard,
+  "/briefing": Briefing,
   "/projects": Projects,
   "/tasks": Tasks,
   "/kanban": Kanban,
@@ -68,10 +70,11 @@ function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/" element={<Navigate to="/dashboard" replace />} />
+        <Route path="/" element={<Navigate to="/briefing" replace />} />
         <Route path="/login" element={<Login />} />
 
         <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+        <Route path="/briefing" element={<ProtectedRoute><Briefing /></ProtectedRoute>} />
         <Route path="/projects" element={<ProtectedRoute><Projects /></ProtectedRoute>} />
         <Route path="/tasks" element={<ProtectedRoute><Tasks /></ProtectedRoute>} />
         <Route path="/kanban" element={<ProtectedRoute><Kanban /></ProtectedRoute>} />

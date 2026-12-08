@@ -88,7 +88,7 @@ export const NAV_SECTIONS = [
   {
     section: "Intelligence",
     items: [
-      { to: "/briefing", label: "Daily Briefing", icon: Sparkles, ready: false },
+      { to: "/briefing", label: "Daily Briefing", icon: Sparkles, ready: true },
       { to: "/assistant", label: "Business Assistant", icon: Bot, ready: false },
     ],
   },

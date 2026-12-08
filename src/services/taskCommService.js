@@ -99,3 +99,9 @@ export async function deleteCommsForTask(taskId) {
   const snap = await getDocs(query(commsRef, where("taskId", "==", taskId)));
   await Promise.all(snap.docs.map((d) => deleteDoc(d.ref)));
 }
+
+// Every comm entry (used by the Daily Briefing to find new activity and blockers).
+export async function listAllComms() {
+  const snap = await getDocs(commsRef);
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort(byOldest);
+}
