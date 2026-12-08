@@ -9,13 +9,15 @@
 import { useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { signOut } from "firebase/auth";
-import { PanelLeftClose, PanelLeftOpen, LogOut, Search, Bell, Calendar, X, MessagesSquare } from "lucide-react";
+import { PanelLeftClose, PanelLeftOpen, LogOut, Search, Bell, Calendar, X, MessagesSquare, Sparkles } from "lucide-react";
 import { auth } from "../firebase";
 import { useAuth } from "../context/AuthContext";
 import { useNotifications } from "../context/NotificationContext";
 import { NAV_SECTIONS } from "../navigation";
 import { visibleForRole } from "../permissions";
 import { initials } from "../utils/people";
+import AiPanel from "./AiPanel";
+import logo from "../assets/coreforge-logo-finance.png";
 import "./AppLayout.css";
 
 const TOAST_LABEL = {
@@ -41,6 +43,7 @@ function AppLayout({ children }) {
   const { user, profile } = useAuth();
   const notifications = useNotifications();
   const [collapsed, setCollapsed] = useState(false);
+  const [aiOpen, setAiOpen] = useState(false);
 
   const unreadActivity = notifications?.unreadActivity || 0;
   const chatUnread = notifications?.chatUnread || 0;
@@ -70,9 +73,10 @@ function AppLayout({ children }) {
 
   return (
     <div className={"shell" + (collapsed ? " is-collapsed" : "")}>
+      <div className="cf-backdrop" aria-hidden="true"><i className="cf-decal cf-decal-a" /><i className="cf-decal cf-decal-b" /></div>
       <aside className="shell-rail">
         <div className="shell-rail-head">
-          <span className="shell-rail-brand">CF</span>
+          <img src={logo} alt="Core Forge — We build. You grow." className="shell-rail-logo" />
           <button
             className="shell-rail-toggle"
             onClick={() => setCollapsed((c) => !c)}
@@ -121,6 +125,9 @@ function AppLayout({ children }) {
           <div className="shell-topbar-title">CoreForge</div>
 
           <div className="shell-topbar-user">
+            <button className={"shell-ai-btn" + (aiOpen ? " is-open" : "")} onClick={() => setAiOpen((o) => !o)} title="Ask AI about anything in CoreForge">
+              <Sparkles size={15} strokeWidth={2} /> Ask AI
+            </button>
             <button className="shell-icon-btn" title="Calendar" onClick={() => navigate("/calendar")}><Calendar size={16} strokeWidth={1.75} /></button>
             <button className="shell-icon-btn" title="Search" onClick={() => navigate("/search")}><Search size={16} strokeWidth={1.75} /></button>
 
@@ -153,6 +160,8 @@ function AppLayout({ children }) {
 
         <main className="shell-content">{children}</main>
       </div>
+
+      {aiOpen && <AiPanel onClose={() => setAiOpen(false)} />}
 
       {toasts.length > 0 && (
         <div className="cf-toasts" role="status" aria-live="polite">

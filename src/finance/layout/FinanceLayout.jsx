@@ -30,7 +30,7 @@ function FinanceLayout({ section = "dashboard", tab, title, actions, children })
 
   return (
     <div className={"fin-shell" + (aiOpen ? " ai-open" : "") + (collapsed ? " is-collapsed" : "")}>
-      <div className="fin-backdrop" aria-hidden="true" />
+      <div className="fin-backdrop" aria-hidden="true"><i className="cf-decal cf-decal-a" /><i className="cf-decal cf-decal-b" /></div>
 
       <aside className="fin-rail">
         <div className="fin-brand">

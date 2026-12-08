@@ -1,0 +1,97 @@
+/* src/theme-glass.css
+   Glass for every CoreForge panel. The panel list is every class whose
+   background is var(--cf-surface) (index.css makes that colour see-through);
+   this file adds the blur, depth and rounded corners. Add a new panel's class
+   here if it should be glass too. */
+
+.acc-card,
+.acc-empty,
+.acc-warning,
+.adm-empty,
+.adm-metric,
+.adm-note,
+.adm-role-card,
+.adm-who-card,
+.an-card,
+.an-empty,
+.as-chat-card,
+.as-panel,
+.br-ai,
+.br-card,
+.br-headline,
+.br-stat,
+.cal-approval-group,
+.chat,
+.chat-side,
+.clients-empty,
+.coming-soon-panel,
+.ct-empty,
+.dash-metric,
+.dash-panel,
+.dec-empty,
+.dep-empty,
+.dep-metric,
+.doc-card,
+.doc-empty,
+.dt-card,
+.dt-intro,
+.ii-card,
+.ii-empty,
+.ii-review,
+.inv-empty,
+.kanban-column,
+.ms-card,
+.ms-empty,
+.mt-empty,
+.ntf-alerts,
+.ntf-card,
+.ntf-empty,
+.pay-empty,
+.projects-empty,
+.roe,
+.sec-empty,
+.set-panel,
+.srch-empty,
+.tasks-empty,
+.team-card,
+.team-empty {
+  backdrop-filter: var(--cf-glass-blur);
+  -webkit-backdrop-filter: var(--cf-glass-blur);
+  box-shadow: var(--cf-glass-shadow);
+  border-color: var(--cf-border) !important;
+  border-radius: var(--cf-radius);
+}
+
+/* Modals: solid enough to read, with an ember edge */
+.modal-overlay { background: rgba(3, 4, 6, 0.72) !important; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.modal-panel {
+  background: linear-gradient(155deg, rgba(28, 31, 38, 0.96), rgba(12, 14, 18, 0.96)) !important;
+  border: 1px solid rgba(255, 106, 0, 0.3) !important;
+  border-radius: var(--cf-radius-lg) !important;
+  box-shadow: 0 40px 80px -20px rgba(0, 0, 0, 0.9), 0 0 40px -18px rgba(255, 106, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+.modal-title { font-family: var(--cf-font-display); font-weight: 700; letter-spacing: 0.2px; }
+
+/* Login card */
+.login-panel {
+  background: linear-gradient(155deg, rgba(28, 31, 38, 0.8), rgba(12, 14, 18, 0.85)) !important;
+  backdrop-filter: var(--cf-glass-blur); -webkit-backdrop-filter: var(--cf-glass-blur);
+  border-radius: var(--cf-radius-lg) !important; box-shadow: var(--cf-glass-shadow), 0 0 50px -20px rgba(255, 106, 0, 0.35);
+}
+
+/* Page headings in the display font */
+.page-title { font-family: var(--cf-font-mono) !important; color: var(--cf-accent-2) !important; letter-spacing: 3px !important; font-size: 11px !important; }
+h1 { font-family: var(--cf-font-display); }
+
+/* Primary buttons everywhere: molten gradient (most pages use these class endings) */
+[class$="-new-btn"], [class*="-new-btn "], .modal-btn-primary, [class$="-primary"]:not(.fin-btn):not(.as-btn) {
+  background: linear-gradient(135deg, #ff7a1a, #f04400) !important;
+  border: 0 !important; color: #fff !important; border-radius: var(--cf-radius-sm) !important;
+  box-shadow: 0 10px 26px -12px rgba(255, 90, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+[class$="-new-btn"]:hover, .modal-btn-primary:hover { filter: brightness(1.08); }
+
+/* Inputs */
+.form-input, .form-textarea, input[type="text"], input[type="email"], input[type="password"], input[type="number"], input[type="date"], input[type="time"], select, textarea {
+  border-radius: var(--cf-radius-sm);
+}

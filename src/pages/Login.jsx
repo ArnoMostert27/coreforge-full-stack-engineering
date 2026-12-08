@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { signInWithEmailAndPassword } from "firebase/auth";
 import { auth } from "../firebase";
+import logo from "../assets/coreforge-logo-finance.png";
 import "./Login.css";
 
 function Login() {
@@ -42,10 +43,10 @@ function Login() {
 
   return (
     <div className="login-page">
+      <div className="cf-backdrop" aria-hidden="true"><i className="cf-decal cf-decal-a" /><i className="cf-decal cf-decal-b" /></div>
       <div className="login-panel">
         <div className="login-brand">
-          <span className="login-brand-mark">CF</span>
-          <span className="login-brand-name">CoreForge</span>
+          <img src={logo} alt="Core Forge — We build. You grow." className="login-logo" />
         </div>
 
         <div className="login-title">Sign In</div>

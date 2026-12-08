@@ -1,27 +1,39 @@
-/* src/index.css */
+/* src/index.css
+   CoreForge look: dark steel + molten ember (logo colours), architectural
+   background with decal stripes, glass panels. Every page's panels use
+   --cf-surface, so they become glass automatically. theme-glass.css adds the
+   blur + depth to those panels. */
+
+@import url("https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap");
 
 :root {
-  --cf-bg:          #0e1013;
-  --cf-surface:     #16191d;
-  --cf-surface-2:   #1d2126;
-  --cf-inset:       #0a0c0e;
+  --cf-bg:          #07080a;
+  --cf-surface:     rgba(24, 27, 33, 0.62);
+  --cf-surface-2:   rgba(36, 40, 48, 0.66);
+  --cf-inset:       rgba(5, 6, 8, 0.55);
 
-  --cf-border:      #2a2f36;
-  --cf-border-2:    #363c44;
+  --cf-border:      rgba(255, 255, 255, 0.08);
+  --cf-border-2:    rgba(255, 255, 255, 0.14);
 
-  --cf-text:        #e6e9ec;
-  --cf-text-muted:  #9aa4af;
-  --cf-text-dim:    #6b747d;
+  --cf-text:        #eef1f5;
+  --cf-text-muted:  #b3bcc8;
+  --cf-text-dim:    #8792a0;
 
-  --cf-accent:      #f26a3d;
-  --cf-accent-2:    #ff8256;
+  --cf-accent:      #ff6a00;
+  --cf-accent-2:    #ff8a3d;
+  --cf-ember-deep:  #f04400;
+  --cf-ember-gold:  #ffb52e;
 
-  --cf-ok:          #3fb27f;
-  --cf-warn:        #d9a441;
-  --cf-error:       #d9534f;
-  --cf-info:        #4a90d9;
+  --cf-ok:          #3fd68f;
+  --cf-warn:        #ffb52e;
+  --cf-error:       #ff5a5f;
+  --cf-info:        #6aa9ff;
+
+  --cf-glass-shadow: 0 24px 60px -28px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --cf-glass-blur:   blur(18px) saturate(140%);
 
   --cf-font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --cf-font-display: "Montserrat", "Inter", system-ui, sans-serif;
   --cf-font-mono: "JetBrains Mono", "Consolas", "Courier New", monospace;
 
   --cf-space-1: 4px;
@@ -32,9 +44,9 @@
   --cf-space-6: 32px;
   --cf-space-7: 48px;
 
-  --cf-radius-sm: 3px;
-  --cf-radius:    5px;
-  --cf-radius-lg: 8px;
+  --cf-radius-sm: 8px;
+  --cf-radius:    14px;
+  --cf-radius-lg: 18px;
 }
 
 * {
@@ -63,3 +75,40 @@ body {
   outline: 2px solid var(--cf-accent);
   outline-offset: 2px;
 }
+
+::selection { background: rgba(255, 106, 0, 0.35); color: #fff; }
+
+/* Dropdown lists can't be see-through in most browsers: give them a solid colour. */
+select option, select optgroup { background: #15181d; color: var(--cf-text); }
+
+/* Slim dark scrollbars */
+* { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.16) transparent; }
+*::-webkit-scrollbar { width: 10px; height: 10px; }
+*::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-radius: 10px; border: 2px solid transparent; background-clip: padding-box; }
+*::-webkit-scrollbar-track { background: transparent; }
+
+/* ---------- shared background: steel facade, ember glows, decal stripes ---------- */
+.cf-backdrop { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; background:
+  radial-gradient(900px 520px at 92% -10%, rgba(255, 106, 0, 0.17), transparent 60%),
+  radial-gradient(760px 520px at 12% 112%, rgba(255, 90, 0, 0.11), transparent 62%),
+  radial-gradient(640px 420px at 55% 42%, rgba(40, 46, 56, 0.35), transparent 70%),
+  linear-gradient(180deg, #0c0e12 0%, #07080a 100%); }
+/* architectural facade: fine steel grid fading out from the top right */
+.cf-backdrop::before { content: ""; position: absolute; top: 0; right: 0; width: 64%; height: 380px; opacity: 0.6;
+  background:
+    repeating-linear-gradient(90deg, rgba(148, 163, 184, 0.09) 0 1px, transparent 1px 46px),
+    repeating-linear-gradient(0deg, rgba(148, 163, 184, 0.06) 0 1px, transparent 1px 38px),
+    linear-gradient(180deg, rgba(22, 25, 30, 0.9), transparent);
+  -webkit-mask-image: linear-gradient(200deg, #000 15%, transparent 75%); mask-image: linear-gradient(200deg, #000 15%, transparent 75%); }
+/* molten slash behind the page header */
+.cf-backdrop::after { content: ""; position: absolute; top: -60px; left: 250px; width: 84px; height: 250px; transform: skewX(-38deg);
+  background: linear-gradient(180deg, rgba(255, 122, 26, 0.85), rgba(240, 68, 0, 0.08)); box-shadow: 0 0 60px 10px rgba(255, 90, 0, 0.22); opacity: 0.65; }
+/* decal stripes: racing-style diagonal bands, top right and bottom left */
+.cf-decal { position: absolute; display: block; width: 360px; height: 120px; transform: skewX(-38deg);
+  background: repeating-linear-gradient(90deg, rgba(255, 106, 0, 0.55) 0 10px, transparent 10px 24px);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 30%, #000 70%, transparent); mask-image: linear-gradient(90deg, transparent, #000 30%, #000 70%, transparent); }
+.cf-decal-a { top: 18px; right: -60px; opacity: 0.22; }
+.cf-decal-b { bottom: 28px; left: 180px; opacity: 0.14; width: 300px; height: 90px; }
+
+/* The background sits behind everything in the shell (the shell isolates its own stacking). */
+.shell { isolation: isolate; }

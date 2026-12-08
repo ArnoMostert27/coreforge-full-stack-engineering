@@ -1,0 +1,54 @@
+/* src/components/AiPanel.css — slide-out Ask AI panel (every CoreForge page) */
+
+.aip {
+  position: fixed; top: 0; right: 0; z-index: 250; width: 390px; max-width: 100vw; height: 100vh;
+  display: flex; flex-direction: column;
+  background: linear-gradient(155deg, rgba(26, 29, 35, 0.9), rgba(10, 12, 15, 0.94));
+  backdrop-filter: blur(22px) saturate(140%); -webkit-backdrop-filter: blur(22px) saturate(140%);
+  border-left: 1px solid rgba(255, 106, 0, 0.35);
+  box-shadow: -24px 0 60px -24px rgba(0, 0, 0, 0.9), -10px 0 40px -20px rgba(255, 90, 0, 0.35);
+  animation: aip-in 200ms ease-out;
+}
+@keyframes aip-in { from { transform: translateX(30px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+.aip-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 18px 18px 16px; border-bottom: 1px solid rgba(255, 255, 255, 0.07); }
+.aip-title { display: inline-flex; align-items: center; gap: 9px; font-family: "Montserrat", var(--cf-font-sans); font-weight: 700; font-size: 14px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--cf-text); }
+.aip-title svg { color: #ff7a1a; }
+.aip-head-actions { display: inline-flex; align-items: center; gap: 4px; }
+.aip-budget { font-family: var(--cf-font-mono); font-size: 10.5px; color: var(--cf-text-muted); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 999px; padding: 2px 9px; margin-right: 4px; }
+.aip-budget.is-out { color: var(--cf-error); border-color: rgba(217, 83, 79, 0.5); }
+.aip-icon { width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--cf-text-muted); cursor: pointer; text-decoration: none; }
+.aip-icon:hover:not(:disabled) { color: #ff7a1a; border-color: rgba(255, 255, 255, 0.12); }
+.aip-icon:disabled { opacity: 0.35; cursor: default; }
+
+.aip-chat { flex: 1; overflow-y: auto; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; }
+.aip-suggest { display: flex; flex-direction: column; gap: 8px; }
+.aip-label { font-family: var(--cf-font-mono); font-size: 10px; text-transform: uppercase; letter-spacing: 1.8px; color: var(--cf-text-dim); margin-bottom: 2px; }
+.aip-chip { text-align: left; background: rgba(6, 7, 10, 0.5); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 12px; color: var(--cf-text); font-family: var(--cf-font-sans); font-size: 13px; padding: 12px 14px; cursor: pointer; transition: border-color 0.15s, box-shadow 0.15s; }
+.aip-chip:hover:not(:disabled) { border-color: rgba(255, 106, 0, 0.6); box-shadow: 0 0 18px -8px rgba(255, 106, 0, 0.8); }
+.aip-chip:disabled { opacity: 0.5; cursor: default; }
+.aip-msg { font-size: 13.5px; line-height: 1.55; border-radius: 14px; padding: 10px 13px; max-width: 94%; color: var(--cf-text); }
+.aip-msg.role-user { align-self: flex-end; background: linear-gradient(135deg, rgba(255, 122, 26, 0.3), rgba(240, 68, 0, 0.22)); white-space: pre-wrap; }
+.aip-msg.role-assistant { align-self: flex-start; background: rgba(6, 7, 10, 0.55); border: 1px solid rgba(255, 255, 255, 0.08); }
+.aip-text p { margin: 0 0 6px; } .aip-text p:last-child { margin: 0; }
+.aip-text ul { margin: 4px 0 6px; padding-left: 18px; }
+.aip-error { color: var(--cf-error); font-size: 12.5px; }
+.aip-typing { display: inline-flex; gap: 4px; padding: 4px 0; }
+.aip-typing i { width: 6px; height: 6px; border-radius: 50%; background: #ff7a1a; opacity: 0.3; animation: aip-dot 1s infinite; }
+.aip-typing i:nth-child(2) { animation-delay: 0.15s; } .aip-typing i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes aip-dot { 50% { opacity: 1; } }
+
+.aip-ask { display: flex; gap: 8px; padding: 14px 18px 8px; border-top: 1px solid rgba(255, 255, 255, 0.07); }
+.aip-ask textarea { flex: 1; resize: none; background: rgba(6, 7, 10, 0.55); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 12px; color: var(--cf-text); font-family: var(--cf-font-sans); font-size: 13px; padding: 10px 12px; }
+.aip-ask textarea:focus { outline: none; border-color: #ff6a00; }
+.aip-ask button { width: 44px; border: none; border-radius: 12px; background: linear-gradient(135deg, #ff7a1a, #f04400); color: #fff; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 8px 20px -10px rgba(255, 90, 0, 0.9); }
+.aip-ask button:disabled { opacity: 0.4; cursor: default; }
+.aip-foot { display: flex; gap: 10px; align-items: center; padding: 0 18px 14px; font-size: 11px; color: var(--cf-text-dim); }
+.aip-link { background: none; border: none; padding: 0; color: #ff7a1a; font: 600 11.5px var(--cf-font-sans); cursor: pointer; white-space: nowrap; }
+
+/* top-bar button */
+.shell-ai-btn { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(255, 106, 0, 0.45); background: rgba(255, 106, 0, 0.08); color: var(--cf-text); font: 600 12.5px var(--cf-font-sans); cursor: pointer; transition: all 0.15s; }
+.shell-ai-btn svg { color: #ff7a1a; }
+.shell-ai-btn:hover, .shell-ai-btn.is-open { background: rgba(255, 106, 0, 0.16); box-shadow: 0 0 18px -6px rgba(255, 106, 0, 0.7); }
+
+@media (max-width: 520px) { .aip { width: 100vw; } }

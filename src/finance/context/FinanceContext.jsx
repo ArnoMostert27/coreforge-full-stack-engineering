@@ -1,8 +1,9 @@
 // src/finance/context/FinanceContext.jsx
-// Loads all finance data once for the Finance app and shares it with every page.
-// After any write, pages call reload() so balances and reports stay in step.
+// Loads all finance data ONCE when Finance opens and shares it with every page.
+// After a write, pages call reload(). Nothing else triggers a reload, so the
+// Firestore read quota isn't burned by re-renders.
 
-import { useEffect, useMemo, useState, useCallback } from "react";
+import { useEffect, useMemo, useState, useCallback, useRef } from "react";
 import { FinanceContext } from "./financeContextObject";
 import { useActor } from "../../hooks/useActor";
 import { loadFinanceData, seedDefaultCategories } from "../services/financeDb";
@@ -10,16 +11,22 @@ import { ledger } from "../services/financeCalc";
 
 export function FinanceProvider({ children }) {
   const actor = useActor();
+  const actorRef = useRef(actor);
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
 
+  useEffect(() => {
+    actorRef.current = actor;
+  }, [actor]);
+
+  // Stable for the life of the provider: never changes identity.
   const fetchAll = useCallback(() => {
     return loadFinanceData()
       .then(async (d) => {
         // First visit: create the default categories (safe to repeat).
         if (!d.categories.length) {
-          await seedDefaultCategories(actor, d.categories);
+          await seedDefaultCategories(actorRef.current, d.categories);
           d = await loadFinanceData();
         }
         setData(d);
@@ -27,11 +34,16 @@ export function FinanceProvider({ children }) {
       })
       .catch((err) => {
         console.error(err);
-        setError("Could not load finance data. Check that the Finance Firestore rules are published and that you're an admin.");
+        setError(
+          err?.code === "resource-exhausted"
+            ? "Firebase's free daily read limit is used up. It resets around 10:00 (SA time). Try again then."
+            : "Could not load finance data. Check that the Finance Firestore rules are published and that you're an admin."
+        );
       })
       .finally(() => setLoading(false));
-  }, [actor]);
+  }, []);
 
+  // Load once per signed-in person.
   useEffect(() => {
     if (actor.email) fetchAll();
   }, [actor.email, fetchAll]);
@@ -63,4 +75,3 @@ export function FinanceProvider({ children }) {
 
   return <FinanceContext.Provider value={value}>{children}</FinanceContext.Provider>;
 }
-
