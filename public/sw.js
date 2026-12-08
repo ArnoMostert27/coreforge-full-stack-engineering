@@ -3,7 +3,7 @@
 // Always tries the network first, so a new deploy shows up straight away;
 // cached files are only used when offline. Firebase / API calls are never cached.
 
-const CACHE = "coreforge-shell-v1";
+const CACHE = "coreforge-shell-v2";
 
 self.addEventListener("install", () => self.skipWaiting());
 
@@ -30,7 +30,9 @@ self.addEventListener("fetch", (event) => {
         }
         return res;
       })
-      .catch(() => caches.match(req.mode === "navigate" ? "/index.html" : req))
+      // Offline: use the cached copy. If there is none, return a clean network
+      // error (never "undefined", which crashes with "Failed to convert value to 'Response'").
+      .catch(async () => (await caches.match(req.mode === "navigate" ? "/index.html" : req)) || Response.error())
   );
 });
 
