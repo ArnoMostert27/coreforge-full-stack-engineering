@@ -1,6 +1,6 @@
 /* src/pages/RulesOfEngagement.css */
 
-.roe { max-width: 860px; background: var(--cf-surface); border: 1px solid var(--cf-border); border-radius: var(--cf-radius); padding: var(--cf-space-6); }
+.roe { width: 100%; background: var(--cf-surface); border: 1px solid var(--cf-border); border-radius: var(--cf-radius); padding: var(--cf-space-6); }
 .roe-pending { background: rgba(217, 164, 65, 0.08); border: 1px dashed var(--cf-warn); border-radius: var(--cf-radius-sm); color: var(--cf-warn); font-family: var(--cf-font-mono); font-size: 11px; letter-spacing: 0.5px; padding: 8px 12px; margin-bottom: var(--cf-space-5); }
 
 .roe-header { display: flex; flex-direction: column; align-items: center; text-align: center; border-bottom: 1px solid var(--cf-border); padding-bottom: var(--cf-space-5); margin-bottom: var(--cf-space-5); }
@@ -10,7 +10,9 @@
 .roe-meta { display: flex; gap: var(--cf-space-4); flex-wrap: wrap; justify-content: center; margin-top: var(--cf-space-3); font-family: var(--cf-font-mono); font-size: 11px; color: var(--cf-text-dim); }
 .roe-intro { font-size: 14px; line-height: 1.7; color: var(--cf-text-muted); margin-bottom: var(--cf-space-5); }
 
-.roe-cards { display: flex; flex-direction: column; gap: var(--cf-space-4); }
+.roe-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--cf-space-4); }
+/* An odd last rule spans the full row so the grid never ends half-empty */
+.roe-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .roe-card { background: var(--cf-surface-2); border: 1px solid var(--cf-border); border-left: 4px solid var(--cf-accent); border-radius: var(--cf-radius-sm); padding: var(--cf-space-4) var(--cf-space-5); }
 .roe-card-heading { font-size: 15px; font-weight: 700; color: var(--cf-text); margin-bottom: var(--cf-space-2); }
 .roe-num { color: var(--cf-accent); font-family: var(--cf-font-mono); margin-right: 2px; }
@@ -24,3 +26,7 @@
 .roe-principle p { font-size: 13.5px; line-height: 1.65; color: var(--cf-text); }
 
 .roe-tagline { margin-top: var(--cf-space-5); text-align: center; font-family: var(--cf-font-mono); font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--cf-text-dim); }
+
+@media (max-width: 1100px) {
+  .roe-cards { grid-template-columns: 1fr; }
+}
