@@ -72,3 +72,6 @@
 @media (max-width: 900px) {
   .chat-side { width: 170px; }
 }
+
+/* V2: WhatsApp-style unread count per channel */
+.chat-unread-count { flex-shrink: 0; min-width: 20px; height: 18px; padding: 0 6px; border-radius: 9px; background: var(--cf-ok); color: #0e1013; font-family: var(--cf-font-mono); font-size: 10px; font-weight: 700; line-height: 18px; text-align: center; }

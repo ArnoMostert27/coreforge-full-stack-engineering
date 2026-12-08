@@ -70,7 +70,7 @@ export const NAV_SECTIONS = [
       { to: "/documentation", label: "Documentation", icon: BookOpen, ready: true },
       { to: "/meetings", label: "Meetings", icon: CalendarClock, ready: true },
       { to: "/decisions", label: "Decisions", icon: Network, ready: true },
-      { to: "/rules-of-engagement", label: "Rules of Engagement", icon: ScrollText, ready: true },
+      { to: "/rules-of-engagement", label: "Rules & Engagement", icon: ScrollText, ready: true },
     ],
   },
   {

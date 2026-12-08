@@ -42,3 +42,14 @@
 .ntf-card.type-calendar { border-left-color: #9b7fd9; }
 .ntf-card.type-idea { border-left-color: var(--cf-accent-2); }
 .ntf-card.type-chat { border-left-color: var(--cf-info); }
+
+/* V2: alert settings + own actions */
+.ntf-alerts { display: flex; align-items: center; gap: var(--cf-space-3); flex-wrap: wrap; background: var(--cf-surface); border: 1px solid var(--cf-border); border-radius: var(--cf-radius); padding: 10px 14px; margin-bottom: var(--cf-space-4); }
+.ntf-alerts-text { flex: 1; min-width: 260px; font-size: 12.5px; color: var(--cf-text-muted); }
+.ntf-alerts-text b { color: var(--cf-text); }
+.ntf-switch { background: transparent; border: 1px solid var(--cf-border-2); border-radius: var(--cf-radius-sm); color: var(--cf-text-muted); font-family: var(--cf-font-sans); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; padding: 6px 10px; cursor: pointer; }
+.ntf-switch:hover { color: var(--cf-accent); border-color: var(--cf-accent); }
+.ntf-switch.is-on { color: var(--cf-ok); border-color: var(--cf-ok); }
+.ntf-switch.is-static { cursor: default; }
+.ntf-you { color: var(--cf-accent); border-color: var(--cf-accent); }
+.ntf-card.is-mine { opacity: 0.75; }

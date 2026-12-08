@@ -89,15 +89,18 @@ export async function notify({
   }
 }
 
-function isForMe(n, me) {
+// Addressed to me (by someone else), or something I did myself.
+function isRelevant(n, me) {
   if (!me) return false;
-  if (n.actorEmail === me) return false;
+  if (n.actorEmail === me) return true;
   const r = n.recipients || [];
   return r.includes("*") || r.includes(me);
 }
 
 // Live feed for the signed-in person. Returns an unsubscribe function.
-// cb receives [{ id, ...data, date: Date|null, read: boolean }]
+// cb receives [{ id, ...data, date: Date|null, mine: boolean, read: boolean }]
+// Your own actions are included so you can see they were logged, but they
+// are always "read" — only other people's actions count as unread.
 export function subscribeActivity(email, cb, onError) {
   const me = emailKey(email);
   const q = query(activityRef, orderBy("createdAt", "desc"), limit(FEED_SIZE));
@@ -112,10 +115,11 @@ export function subscribeActivity(email, cb, onError) {
             id: d.id,
             ...data,
             date: data.createdAt?.toDate ? data.createdAt.toDate() : null,
-            read: (data.readBy || []).includes(me),
+            mine: data.actorEmail === me,
+            read: data.actorEmail === me || (data.readBy || []).includes(me),
           };
         })
-        .filter((n) => isForMe(n, me));
+        .filter((n) => isRelevant(n, me));
       cb(items);
     },
     (err) => {

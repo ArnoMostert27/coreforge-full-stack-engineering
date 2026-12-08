@@ -222,6 +222,7 @@ export function markSeen(email, channelId, millis) {
     const seen = loadSeen(email);
     seen[channelId] = Math.max(seen[channelId] || 0, millis || Date.now());
     localStorage.setItem(seenKey(email), JSON.stringify(seen));
+    window.dispatchEvent(new Event("cf-chat-seen"));
     return seen;
   } catch {
     return {};

@@ -8,6 +8,7 @@ import { useSearchParams } from "react-router-dom";
 import { Hash, Plus, Archive, Send } from "lucide-react";
 import AppLayout from "../components/AppLayout";
 import { useActor } from "../hooks/useActor";
+import { useNotifications } from "../context/NotificationContext";
 import { listUsers } from "../services/userService";
 import { notify } from "../services/activityService";
 import {
@@ -45,6 +46,7 @@ function timeLabel(d) {
 
 function Chat() {
   const actor = useActor();
+  const hub = useNotifications();
   const isAdmin = actor.role === "admin";
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -125,8 +127,14 @@ function Chat() {
     setTimeout(() => inputRef.current && inputRef.current.focus(), 0);
   }
 
+  function unreadCount(c) {
+    if (c.id === activeId) return 0;
+    return hub?.chatUnreadByChannel?.[c.id] || 0;
+  }
+
   function isUnread(c) {
     if (c.id === activeId) return false;
+    if (unreadCount(c) > 0) return true;
     if (!c.lastMillis) return false;
     if (c.lastMessageAuthorEmail === actor.email) return false;
     return c.lastMillis > (seen[c.id] || 0);
@@ -344,7 +352,11 @@ function Chat() {
               >
                 <Hash size={14} strokeWidth={1.75} />
                 <span className="chat-channel-name">{c.name}</span>
-                {isUnread(c) && <span className="chat-unread-dot" />}
+                {unreadCount(c) > 0 ? (
+                  <span className="chat-unread-count">{unreadCount(c) > 99 ? "99+" : unreadCount(c)}</span>
+                ) : (
+                  isUnread(c) && <span className="chat-unread-dot" />
+                )}
               </button>
             ))}
 

@@ -14,11 +14,7 @@ import {
   loadNotifications,
   dismissNotification,
 } from "../services/notificationService";
-import {
-  subscribeActivity,
-  markActivityRead,
-  markAllActivityRead,
-} from "../services/activityService";
+import { useNotifications } from "../context/NotificationContext";
 import { toDisplay } from "../utils/dates";
 import { initials } from "../utils/people";
 import "./Notifications.css";
@@ -56,9 +52,10 @@ function Notifications() {
 
   const [tab, setTab] = useState("activity");
 
-  const [activity, setActivity] = useState([]);
-  const [activityLoading, setActivityLoading] = useState(true);
-  const [activityError, setActivityError] = useState("");
+  const hub = useNotifications();
+  const activity = hub?.activity || [];
+  const activityLoading = !hub?.activityLoaded;
+  const activityError = hub?.activityError || "";
   const [unreadOnly, setUnreadOnly] = useState(false);
 
   const [notifs, setNotifs] = useState([]);
@@ -66,32 +63,16 @@ function Notifications() {
   const [error, setError] = useState("");
   const [showRead, setShowRead] = useState(false);
 
-  // ---- activity (live) ----
-  useEffect(() => {
-    if (!user?.email) return undefined;
-    const unsub = subscribeActivity(
-      user.email,
-      (items) => {
-        setActivity(items);
-        setActivityLoading(false);
-      },
-      () => {
-        setActivityError("Could not load activity. Check the Firestore rules for the activity collection.");
-        setActivityLoading(false);
-      }
-    );
-    return unsub;
-  }, [user?.email]);
-
+  // ---- activity (live, from the app-wide hub) ----
   async function openActivity(n) {
-    if (!n.read) markActivityRead(n.id, user?.email).catch((err) => console.error(err));
+    if (!n.read) hub.markRead(n.id).catch((err) => console.error(err));
     navigate(n.link || "/dashboard");
   }
 
   async function readOne(e, n) {
     e.stopPropagation();
     try {
-      await markActivityRead(n.id, user?.email);
+      await hub.markRead(n.id);
     } catch (err) {
       console.error(err);
     }
@@ -99,7 +80,7 @@ function Notifications() {
 
   async function readAll() {
     try {
-      await markAllActivityRead(activity.filter((n) => !n.read).map((n) => n.id), user?.email);
+      await hub.markAllRead();
     } catch (err) {
       console.error(err);
     }
@@ -133,7 +114,7 @@ function Notifications() {
     }
   }
 
-  const activityUnread = activity.filter((n) => !n.read).length;
+  const activityUnread = hub?.unreadActivity || 0;
   const visibleActivity = unreadOnly ? activity.filter((n) => !n.read) : activity;
   const visible = notifs.filter((n) => (showRead ? true : !n.read));
   const unreadCount = notifs.filter((n) => !n.read).length;
@@ -164,6 +145,22 @@ function Notifications() {
         </div>
       </div>
 
+      <div className="ntf-alerts">
+        <div className="ntf-alerts-text">
+          <b>Alerts</b> — new messages and updates pop up bottom-right with a chime, and the count shows on the bell, the Chat icon and your browser tab.
+        </div>
+        <button className={"ntf-switch" + (hub?.soundOn ? " is-on" : "")} onClick={() => hub.setSoundOn(!hub.soundOn)}>
+          Sound {hub?.soundOn ? "on" : "off"}
+        </button>
+        {hub?.desktopPerm === "granted" && <span className="ntf-switch is-on is-static">Desktop alerts on</span>}
+        {hub?.desktopPerm === "default" && (
+          <button className="ntf-switch" onClick={hub.enableDesktop}>Enable desktop alerts</button>
+        )}
+        {hub?.desktopPerm === "denied" && (
+          <span className="ntf-switch is-static" title="Allow notifications for this site in your browser's site settings">Desktop alerts blocked in browser</span>
+        )}
+      </div>
+
       <div className="ntf-tabs">
         <button className={"ntf-tab" + (tab === "activity" ? " is-active" : "")} onClick={() => setTab("activity")}>
           Activity {activityUnread > 0 && <span className="ntf-tab-count">{activityUnread}</span>}
@@ -183,17 +180,18 @@ function Notifications() {
           {!activityLoading && !activityError && visibleActivity.length > 0 && (
             <div className="ntf-list">
               {visibleActivity.map((n) => (
-                <div className={"ntf-card type-" + n.type + (n.read ? " is-read" : "")} key={n.id}>
+                <div className={"ntf-card type-" + n.type + (n.read ? " is-read" : "") + (n.mine ? " is-mine" : "")} key={n.id}>
                   <div className="ntf-card-main ntf-activity" onClick={() => openActivity(n)}>
                     <span className="ntf-actor" title={n.actorName}>{initials(n.actorName)}</span>
                     <div className="ntf-activity-body">
                       <div className="ntf-card-top">
                         <span className="ntf-card-title">{n.title}</span>
                         <span className="ntf-type">{TYPE_LABEL[n.type] || n.type}</span>
+                        {n.mine && <span className="ntf-type ntf-you">You</span>}
                         {!n.read && <span className="ntf-new-dot" />}
                       </div>
                       <div className="ntf-card-msg">{n.description}</div>
-                      <div className="ntf-card-date">{n.actorName} · {ago(n.date)}</div>
+                      <div className="ntf-card-date">{n.mine ? "You" : n.actorName} · {ago(n.date)}</div>
                     </div>
                   </div>
                   {!n.read && (
