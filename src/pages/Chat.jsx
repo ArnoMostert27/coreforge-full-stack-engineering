@@ -235,6 +235,13 @@ function Chat() {
           actor,
           recipients: direct,
           email: true,
+          mail: {
+            label: "Mention",
+            headline: "You were mentioned in #" + active.name,
+            intro: body,
+            rows: [["Channel", "#" + active.name]],
+            button: "Reply in chat",
+          },
         });
       }
     } catch (err) {

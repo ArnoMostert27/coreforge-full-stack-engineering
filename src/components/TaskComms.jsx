@@ -82,6 +82,13 @@ function TaskComms({ task, users, actor, onClose, onChanged }) {
         actor,
         recipients: threadAudience(),
         email: true,
+        mail: {
+          label: kindLabel(kind),
+          headline: task.title,
+          intro: message.trim(),
+          rows: [["Posted on", task.title]],
+          button: "Open the thread",
+        },
       });
       setMessage("");
       setKind("update");

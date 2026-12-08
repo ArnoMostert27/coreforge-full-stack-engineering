@@ -229,6 +229,19 @@ function Tasks() {
     setSaving(true);
     try {
       const assigneeEmail = emailForUserId(members, form.assigneeId);
+      // Extra detail for the "Task assigned" email.
+      const taskMail = () => ({
+        label: "Task assigned",
+        headline: form.title,
+        intro: form.description?.trim() || "You've been assigned a new task. Here's what you need to know:",
+        rows: [
+          ["Project", projectName(form.projectId)],
+          ["Due", form.dueDate ? toDisplay(form.dueDate) : "No due date"],
+          ["Priority", { chip: form.priority, text: priorityLabel(form.priority) }],
+          ["Status", statusLabel(form.status)],
+        ],
+        button: "View task",
+      });
       if (modalMode === "edit" && editingId) {
         const before = tasks.find((t) => t.id === editingId) || {};
         await updateTask(editingId, form);
@@ -256,6 +269,7 @@ function Tasks() {
             actor,
             recipients: [assigneeEmail],
             email: true,
+            mail: taskMail(),
           });
         }
       } else {
@@ -276,6 +290,7 @@ function Tasks() {
             actor,
             recipients: [assigneeEmail],
             email: true,
+            mail: taskMail(),
           });
         }
       }

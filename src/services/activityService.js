@@ -34,6 +34,9 @@ import { listUsers } from "./userService";
 import { emailEnabled, sendEmails } from "./emailService";
 
 const activityRef = collection(db, "activity");
+
+// Small label shown at the top right of emails, per notification type.
+const TYPE_LABELS = { task: "Task", comm: "Task update", chat: "Mention", calendar: "Calendar", announcement: "Announcement" };
 const FEED_SIZE = 50;
 
 function clip(text, max = 160) {
@@ -50,6 +53,9 @@ export async function notify({
   actor,
   recipients = ["*"],
   email = false,
+  // Optional extra detail for the email only:
+  // { label, headline, intro, rows: [[label, value]], button }
+  mail = null,
 }) {
   try {
     const actorEmail = emailKey(actor?.email);
@@ -76,13 +82,21 @@ export async function notify({
       const directory = teamDirectory(await listUsers());
       // Real name for the sender (the login record often only has the email prefix).
       const from = actorEmail ? nameForEmail(directory, actorEmail) : actor?.name || "Someone";
+      const m = mail || {};
+      const headline = clip(m.headline || title, 90);
       const batch = targets.map((to) => ({
         // Emails go to the person's Notification email when set (Administration),
         // otherwise to the address they sign in with.
         toEmail: deliveryEmailFor(directory, to),
         toName: nameForEmail(directory, to),
-        subject: "CoreForge: " + clip(title, 80),
+        subject: "CoreForge · " + clip(m.label ? m.label + ": " + headline : title, 90),
         message: from + " — " + clip(description, 400),
+        typeLabel: m.label || TYPE_LABELS[type] || "Notification",
+        headline,
+        fromName: from,
+        intro: clip(m.intro || description, 500),
+        rows: m.rows || [],
+        buttonText: m.button || "Open in CoreForge",
         link,
       }));
       // Fire-and-forget: emails are spaced 1s apart.

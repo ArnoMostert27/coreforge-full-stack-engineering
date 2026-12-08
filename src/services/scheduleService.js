@@ -100,6 +100,24 @@ function durationText(start, end) {
   return (h ? h + "h" : "") + (m ? (h ? " " : "") + m + "m" : "");
 }
 
+// Extra detail for calendar emails.
+function calMail(entry, label, intro, button = "Open in Calendar") {
+  const who = (entry.attendees || []).map((a) => a.name || a.email).filter(Boolean);
+  return {
+    label,
+    headline: entry.title,
+    intro,
+    rows: [
+      ["When", whenText(entry)],
+      ["Type", kindLabel(entry.kind)],
+      ["Where", entry.location || ""],
+      ["With", who.join(", ")],
+      ["Repeats", entry.seriesTotal ? `${repeatLabel(entry.repeat)} · ${entry.seriesTotal} times` : ""],
+    ],
+    button,
+  };
+}
+
 function others(entry, actorEmail) {
   return (entry.attendees || []).map((a) => a.email).filter((e) => e !== emailKey(actorEmail));
 }
@@ -189,6 +207,7 @@ export async function createEntry(data, actor, directory, opts = {}) {
         actor,
         recipients: others(entry, actor.email),
         email: true,
+        mail: calMail(entry, "Approval needed", `${actor.name} wants to schedule this. Please accept or decline.`, "Accept or decline"),
       });
     } else if (status !== "pending") {
       await ensureMeeting(entry);
@@ -261,6 +280,7 @@ export async function createSeries(data, actor, directory) {
       actor,
       recipients,
       email: true,
+      mail: calMail({ ...data, title: data.title.trim(), date: dates[0], seriesTotal: dates.length, repeat }, "Approval needed", `${actor.name} wants to schedule a repeating ${kindLabel(data.kind).toLowerCase()}, ${dates.length} times. Accept or decline them all at once.`, "Accept or decline"),
     });
   }
   return ids[0];
@@ -358,6 +378,7 @@ export async function updateEntry(entry, data, actor, directory) {
       actor,
       recipients: others(updated, actor.email),
       email: true,
+      mail: calMail(updated, "Changed", `${actor.name} changed the time or attendees. Please respond again.`, "Accept or decline"),
     });
   }
 }
@@ -402,6 +423,7 @@ export async function respondToEntry(entryId, answer, actor, opts = {}) {
       actor,
       recipients: everyoneElse,
       email: true,
+      mail: calMail(entry, "Scheduled", "Everyone accepted. It's in the calendar."),
     });
   } else if (entry.status === "declined" && before !== "declined") {
     if (before === "confirmed") await cancelLinkedMeeting(entry);
@@ -413,6 +435,7 @@ export async function respondToEntry(entryId, answer, actor, opts = {}) {
       actor,
       recipients: everyoneElse,
       email: true,
+      mail: calMail(entry, "Declined", `${actor.name} declined. It is not scheduled. The owner can pick a new time.`),
     });
   } else if (answer === "accepted") {
     const waiting = entry.attendees.filter((a) => a.response === "pending").length;
@@ -440,6 +463,7 @@ export async function cancelEntry(entry, actor) {
       actor,
       recipients: others(entry, actor.email),
       email: true,
+      mail: calMail(entry, "Cancelled", `${actor.name} cancelled this.`),
     });
   }
 }
