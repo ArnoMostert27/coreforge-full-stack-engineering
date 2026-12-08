@@ -6,7 +6,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
-import { Sparkles, Send, RefreshCw, AlertTriangle, CalendarClock, ListChecks, MessageSquareText, Receipt, Lightbulb, CheckCircle2 } from "lucide-react";
+import { Sparkles, Send, RefreshCw, AlertTriangle, CalendarClock, ListChecks, MessageSquareText, Receipt, Lightbulb, CheckCircle2, Wallet } from "lucide-react";
 import AppLayout from "../components/AppLayout";
 import { useActor } from "../hooks/useActor";
 import { loadBriefing, buildAiContext } from "../services/briefingService";
@@ -255,11 +255,22 @@ function Briefing() {
               </Card>
 
               {data.canSeeFinance && (
-                <Card icon={Receipt} title="Overdue invoices" link="/invoices" empty={!data.overdueInvoices.length} emptyText="No overdue invoices.">
+                <Card icon={Receipt} title="Overdue invoices" link="/finance/money/invoices" empty={!data.overdueInvoices.length} emptyText="No overdue invoices.">
                   {data.overdueInvoices.map((i) => (
-                    <Link className="br-row" to="/invoices" key={i.id}>
+                    <Link className="br-row" to="/finance/money/invoices" key={i.id}>
                       <span className="br-row-main"><span className="br-row-title">{i.number}{i.client ? " · " + i.client : ""}</span><span className="br-row-sub">{i.daysOverdue} {i.daysOverdue === 1 ? "day" : "days"} overdue</span></span>
                       <span className="br-amount">{formatMoney(i.outstanding, i.currency)}</span>
+                    </Link>
+                  ))}
+                </Card>
+              )}
+
+              {data.canSeeFinance && (
+                <Card icon={Wallet} title="Payments due · next 7 days" link="/finance/planning/upcoming" empty={!data.paymentsDue.length} emptyText="No subscriptions or retainers due this week.">
+                  {data.paymentsDue.map((p) => (
+                    <Link className="br-row" to="/finance/planning/upcoming" key={p.kind + p.id}>
+                      <span className="br-row-main"><span className="br-row-title">{p.name}</span><span className="br-row-sub">{p.kind === "out" ? "We pay" : "We receive"} · {p.overdue ? "overdue" : shortDate(p.due)}</span></span>
+                      <span className={"br-amount" + (p.kind === "in" ? " is-in" : "")}>{formatMoney(p.amount)}</span>
                     </Link>
                   ))}
                 </Card>

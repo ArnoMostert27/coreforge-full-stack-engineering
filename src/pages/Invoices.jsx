@@ -64,7 +64,7 @@ function displayStatus(inv) {
   return { key: inv.status, label: statusLabel(inv.status) };
 }
 
-function Invoices() {
+function Invoices({ Layout = AppLayout }) {
   const { user } = useAuth();
 
   const [invoices, setInvoices] = useState([]);
@@ -250,7 +250,7 @@ function Invoices() {
   }
 
   return (
-    <AppLayout>
+    <Layout>
       <div className="inv-head">
         <div className="page-title">Invoices</div>
         <button className="inv-new-btn" onClick={openCreate}>
@@ -656,7 +656,7 @@ function Invoices() {
           onClose={() => setPdfTarget(null)}
         />
       )}
-    </AppLayout>
+    </Layout>
   );
 }
 

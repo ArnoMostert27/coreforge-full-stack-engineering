@@ -65,6 +65,11 @@ export function askQuestion(context, messages) {
   return call({ mode: "chat", context, messages });
 }
 
+// Finance app (admins): same endpoint, same R50 cap, finance prompt.
+export function askFinance(context, messages) {
+  return call({ mode: "finance", context, messages });
+}
+
 // Cache the morning summary per person, per day, per briefing content (saves cost).
 function hash(s) {
   let h = 0;

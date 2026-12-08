@@ -33,7 +33,7 @@ const EMPTY_FORM = {
   notes: "",
 };
 
-function Payments() {
+function Payments({ Layout = AppLayout }) {
   const { user } = useAuth();
 
   const [payments, setPayments] = useState([]);
@@ -182,7 +182,7 @@ function Payments() {
     : 0;
 
   return (
-    <AppLayout>
+    <Layout>
       <div className="pay-head">
         <div className="page-title">Payments</div>
         <button className="pay-new-btn" onClick={openCreate}>
@@ -450,7 +450,7 @@ function Payments() {
           </div>
         </div>
       )}
-    </AppLayout>
+    </Layout>
   );
 }
 

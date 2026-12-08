@@ -55,12 +55,12 @@ export async function globalSearch(rawTerm) {
   const invoiceHits = invoices
     .filter((i) => match(term, i.invoiceNumber, i.notes, i.status))
     .map((i) => ({ id: i.id, title: i.invoiceNumber, subtitle: i.status }));
-  if (invoiceHits.length) groups.push({ type: "invoices", label: "Invoices", link: "/invoices", items: invoiceHits });
+  if (invoiceHits.length) groups.push({ type: "invoices", label: "Invoices", link: "/finance/money/invoices", items: invoiceHits });
 
   const paymentHits = payments
     .filter((p) => match(term, p.reference, p.method, p.notes))
     .map((p) => ({ id: p.id, title: p.reference || "Payment", subtitle: p.method }));
-  if (paymentHits.length) groups.push({ type: "payments", label: "Payments", link: "/payments", items: paymentHits });
+  if (paymentHits.length) groups.push({ type: "payments", label: "Payments", link: "/finance/money/payments", items: paymentHits });
 
   const deployHits = deployments
     .filter((d) => match(term, d.version, d.commitSha, d.deployedBy, d.status))

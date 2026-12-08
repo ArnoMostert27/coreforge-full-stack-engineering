@@ -33,7 +33,7 @@ const USD_TO_ZAR = Number(process.env.CF_USD_TO_ZAR || 19);
 const MAX_CONTEXT_CHARS = 60000;
 const MAX_MESSAGES = 16;
 const MAX_MESSAGE_CHARS = 2000;
-const MAX_TOKENS = { summary: 260, chat: 700 };
+const MAX_TOKENS = { summary: 260, chat: 700, finance: 800 };
 
 const DOCS = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents`;
 
@@ -90,7 +90,21 @@ async function recordSpend(idToken, month, { costUsd, inputTokens, outputTokens,
   if (!r.ok) console.error("usage-write failed", r.status, await r.text());
 }
 
+function financePrompt(context) {
+  const rules = [
+    "You are the Finance assistant inside CoreForge Finance, the internal finance app of Core Forge, a small South African software company with three owners.",
+    "Answer only from the FINANCE DATA below. If the answer is not in the data, say so and suggest where in the Finance app to look (Transactions, Accounts, Expenses, Subscriptions, Income Projects, Commissions, Reimbursements, Budgets, Assets, Reports).",
+    "Never invent amounts, dates, suppliers or transactions. Show your working briefly when you add numbers up.",
+    "Write plain text for a busy reader: short sentences, and lines starting with \"- \" for lists. No markdown headings, no tables. Use **bold** only for a few key words.",
+    "Money is South African Rand; write amounts like R12 500.00. The tax year runs 1 March to end February.",
+    "You give information, not tax or legal advice. When a question needs an accountant, say so in one short line.",
+    "Task: answer the person's question. Keep it under 200 words unless they ask for more detail.",
+  ];
+  return rules.join("\n") + "\n\nFINANCE DATA (JSON):\n" + context;
+}
+
 function systemPrompt(mode, context) {
+  if (mode === "finance") return financePrompt(context);
   const rules = [
     "You are the Daily Briefing assistant inside CoreForge, the internal system of Core Forge, a small South African software company.",
     "Answer only from the BRIEFING DATA below. If the answer is not in the data, say you can't see that in today's briefing and suggest where in CoreForge to look (Tasks, Kanban, Calendar, Meetings, Invoices, Improvements & Innovation).",
@@ -139,7 +153,7 @@ export default async function handler(req, res) {
   if (!user) return res.status(401).json({ error: "Your session has expired. Refresh the page and try again." });
 
   const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body || {};
-  const mode = body.mode === "summary" ? "summary" : "chat";
+  const mode = body.mode === "summary" ? "summary" : body.mode === "finance" ? "finance" : "chat";
   const context = String(body.context || "").slice(0, MAX_CONTEXT_CHARS);
   const messages = mode === "summary"
     ? [{ role: "user", content: "Write my briefing overview." }]

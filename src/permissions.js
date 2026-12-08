@@ -2,6 +2,7 @@
 // Centralized, reusable role-based access map for CoreForge.
 // UI-level only (per locked spec). Admin = full access.
 //
+// /finance (incl. invoices & payments) is admins only.
 // /accounts (the credential vault) is deliberately absent from the manager and
 // developer lists — admins only. Mirror this in your Firestore security rules;
 // this map does not protect the data on its own.
@@ -15,8 +16,6 @@ export const ROLE_ACCESS = {
     "/dashboard",
     "/clients",
     "/contracts",
-    "/invoices",
-    "/payments",
     "/meetings",
     "/documentation",
     "/decisions",

@@ -3,6 +3,8 @@
 // No AI here — this is plain data. The AI layer (briefingAiService) only reads
 // the compact context produced by buildAiContext().
 
+import { collection, getDocs } from "firebase/firestore";
+import { db } from "../firebase";
 import { listTasks } from "./taskService";
 import { listProjects } from "./projectService";
 import { listUsers } from "./userService";
@@ -44,14 +46,17 @@ const safe = (p) => p.catch((err) => { console.error("Briefing source failed:", 
 
 export async function loadBriefing(actor) {
   const me = emailKey(actor.email);
-  const canSeeFinance = actor.role === "admin" || actor.role === "manager";
+  // Finance (invoices, payments, subscriptions) is admins only.
+  const canSeeFinance = actor.role === "admin";
 
-  const [tasks, projects, users, meetings, myEntries, companyEntries, ideas, comms, invoices, payments, clients] = await Promise.all([
+  const [tasks, projects, users, meetings, myEntries, companyEntries, ideas, comms, invoices, payments, clients, finSubs, finIncome] = await Promise.all([
     safe(listTasks()), safe(listProjects()), safe(listUsers()), safe(listMeetings()),
     safe(listMyEntries(me)), safe(listCompanyEntries()), safe(listIdeas()), safe(listAllComms()),
     canSeeFinance ? safe(listInvoices()) : Promise.resolve([]),
     canSeeFinance ? safe(listPayments()) : Promise.resolve([]),
     canSeeFinance ? safe(listClients()) : Promise.resolve([]),
+    canSeeFinance ? safe(getDocs(collection(db, "finSubscriptions")).then((q) => q.docs.map((d) => ({ id: d.id, kind: "out", ...d.data() })))) : Promise.resolve([]),
+    canSeeFinance ? safe(getDocs(collection(db, "finRecurringIncome")).then((q) => q.docs.map((d) => ({ id: d.id, kind: "in", ...d.data() })))) : Promise.resolve([]),
   ]);
 
   const today = startOfDay();
@@ -139,15 +144,23 @@ export async function loadBriefing(actor) {
   // ---- team overview (AI context only) ----
   const team = open.filter((t) => !myIds.has(t.assigneeId)).slice(0, 40).map(shape);
 
+  // ---- finance: subscriptions & recurring income due in the next 7 days (admins) ----
+  const paymentsDue = [...finSubs, ...finIncome]
+    .filter((s) => s.status === "active")
+    .map((s) => ({ id: s.id, name: s.name, amount: Number(s.amount) || 0, kind: s.kind, due: toDate(s.nextDue) }))
+    .filter((s) => s.due && s.due < weekAhead)
+    .map((s) => ({ ...s, overdue: s.due < today }))
+    .sort((a, b) => a.due - b.due);
+
   const counts = {
     overdue: overdue.length, dueToday: dueToday.length, upcoming: upcoming.length, schedule: schedule.length,
-    approvals: approvals.length, blockers: blockers.length, comms: recentComms.length, invoices: overdueInvoices.length, ideas: ideaList.length,
+    approvals: approvals.length, blockers: blockers.length, comms: recentComms.length, invoices: overdueInvoices.length, ideas: ideaList.length, paymentsDue: paymentsDue.length,
   };
 
   return {
     generatedAt: new Date(), today, actor: { name: actor.name, role: actor.role, email: me }, canSeeFinance,
     tasks: { overdue, dueToday, upcoming, undated }, blockers, recentComms, schedule, approvals,
-    overdueInvoices, ideas: { review, items: ideaList }, team, projects: projects.map((p) => ({ name: p.name, status: p.status })),
+    overdueInvoices, paymentsDue, ideas: { review, items: ideaList }, team, projects: projects.map((p) => ({ name: p.name, status: p.status })),
     counts, headline: headline(counts, schedule, canSeeFinance),
   };
 }
@@ -182,6 +195,7 @@ export function buildAiContext(b) {
     scheduleToday: b.schedule.map((s) => ({ type: s.kind, title: s.title, time: s.time || "all day", detail: s.detail || undefined, agenda: s.agenda ? s.agenda.slice(0, 300) : undefined })),
     calendarApprovalsWaitingOnMe: b.approvals.map((a) => ({ title: a.title, from: a.from, date: fmtDate(a.date), time: a.time, type: a.kind })),
     overdueInvoices: b.canSeeFinance ? b.overdueInvoices.map((i) => ({ number: i.number, client: i.client, outstanding: i.outstanding, currency: i.currency, total: i.total, dueDate: fmtDate(i.due), daysOverdue: i.daysOverdue })) : "not visible for this role",
+    financePaymentsDueNext7Days: b.canSeeFinance ? b.paymentsDue.map((p) => ({ name: p.name, direction: p.kind === "out" ? "we pay" : "we receive", amount: p.amount, due: fmtDate(p.due), overdue: p.overdue || undefined })) : "not visible for this role",
     ideasForNextReview: { reviewDate: fmtDate(b.ideas.review), ideas: b.ideas.items.map((i) => ({ title: i.title, type: i.category, by: i.by, proposal: i.proposal.slice(0, 250) })) },
     teamOpenTasks: b.team.map((t) => ({ title: t.title, assignee: t.assignee, status: t.status, due: fmtDate(t.due), project: t.project || undefined })),
     projects: b.projects,

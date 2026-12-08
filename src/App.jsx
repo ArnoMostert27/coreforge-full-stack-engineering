@@ -15,8 +15,7 @@ import Milestones from "./pages/Milestones";
 import Team from "./pages/Team";
 import Clients from "./pages/Clients";
 import Contracts from "./pages/Contracts";
-import Invoices from "./pages/Invoices";
-import Payments from "./pages/Payments";
+import FinanceApp from "./finance/FinanceApp";
 import Deployments from "./pages/Deployments";
 import Meetings from "./pages/Meetings";
 import Documentation from "./pages/Documentation";
@@ -45,8 +44,7 @@ const IMPLEMENTED = {
   "/team": Team,
   "/clients": Clients,
   "/contracts": Contracts,
-  "/invoices": Invoices,
-  "/payments": Payments,
+  "/finance": FinanceApp,
   "/deployments": Deployments,
   "/meetings": Meetings,
   "/documentation": Documentation,
@@ -82,8 +80,10 @@ function App() {
         <Route path="/team" element={<ProtectedRoute><Team /></ProtectedRoute>} />
         <Route path="/clients" element={<ProtectedRoute><Clients /></ProtectedRoute>} />
         <Route path="/contracts" element={<ProtectedRoute><Contracts /></ProtectedRoute>} />
-        <Route path="/invoices" element={<ProtectedRoute><Invoices /></ProtectedRoute>} />
-        <Route path="/payments" element={<ProtectedRoute><Payments /></ProtectedRoute>} />
+        {/* Invoices & Payments now live in the Finance app */}
+        <Route path="/invoices" element={<Navigate to="/finance/money/invoices" replace />} />
+        <Route path="/payments" element={<Navigate to="/finance/money/payments" replace />} />
+        <Route path="/finance/*" element={<ProtectedRoute><FinanceApp /></ProtectedRoute>} />
         <Route path="/deployments" element={<ProtectedRoute><Deployments /></ProtectedRoute>} />
         <Route path="/meetings" element={<ProtectedRoute><Meetings /></ProtectedRoute>} />
         <Route path="/documentation" element={<ProtectedRoute><Documentation /></ProtectedRoute>} />

@@ -152,3 +152,20 @@ The briefing page works without any of this. These steps switch on the AI summar
 How the cap works: every AI call goes through `/api/briefing-ai`. Before calling Claude it reads this month's spend from `aiUsage/{YYYY-MM}` and refuses once the next call could pass R50. The month resets on the 1st (SA time). The meter in the chat panel shows the team's spend.
 
 AI does not run under `npm run dev` (Vite has no `/api`). Test it on the Vercel URL.
+
+## 5. CoreForge Finance (admins only)
+
+Finance is its own app inside this project: `src/finance/`, opened from **Business → Finance** at `/finance`. It has its own sidebar and a **Back to CoreForge** button. It uses the same login, the same database and the same AI (R50 cap shared with the Daily Briefing).
+
+**First run (admin):**
+1. Publish the Finance Firestore rules (the `fin*` blocks).
+2. Open Finance. The default categories are created automatically.
+3. **Money → Accounts:** add the business bank account, cash and any company card, with today's balance as the opening balance.
+4. **Settings → General:** pick the account that invoice payments land in. Check the profit split (Company 25 / Arno 25 / Ruan 25 / Herbert 25).
+5. **Recurring → Subscriptions:** add Microsoft 365, Canva, the Claude API and so on.
+
+**House rules built in:**
+- Ledger entries can't be edited or deleted. Fix mistakes with ↺ Reverse.
+- A closed month (Settings → Month Lock) is permanent.
+- Every change is written to the Audit Trail.
+- Invoices and Payments moved here from CoreForge. Old `/invoices` and `/payments` links redirect.

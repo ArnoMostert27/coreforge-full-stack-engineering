@@ -129,7 +129,7 @@ function Dashboard() {
             <FinancePanel
               label="Total Revenue"
               value={formatMoney(finance.summary.totalRevenue, finance.currency)}
-              to="/payments"
+              to="/finance/money/payments"
             />
             <FinancePanel
               label="Outstanding"
@@ -137,13 +137,13 @@ function Dashboard() {
                 finance.summary.outstandingTotal,
                 finance.currency
               )}
-              to="/invoices"
+              to="/finance/money/invoices"
             />
             <FinancePanel
               label="Overdue"
               value={formatMoney(finance.summary.overdueTotal, finance.currency)}
               tone={finance.summary.overdueTotal > 0 ? "error" : "muted"}
-              to="/invoices"
+              to="/finance/money/invoices"
             />
             <FinancePanel
               label="Paid This Month"
@@ -151,7 +151,7 @@ function Dashboard() {
                 finance.summary.paidThisMonth,
                 finance.currency
               )}
-              to="/payments"
+              to="/finance/money/payments"
             />
           </div>
 
@@ -207,7 +207,7 @@ function Dashboard() {
             <div className="dash-panel dash-panel-full">
               <div className="dash-panel-head">
                 <span className="dash-panel-title">Recent Payments</span>
-                <Link className="dash-panel-link" to="/payments">
+                <Link className="dash-panel-link" to="/finance/money/payments">
                   View all
                 </Link>
               </div>
