@@ -18,6 +18,7 @@ import { visibleForRole } from "../permissions";
 import { initials } from "../utils/people";
 import AiPanel from "./AiPanel";
 import logo from "../assets/coreforge-logo-finance.png";
+import mark from "../assets/coreforge-mark.png";
 import "./AppLayout.css";
 
 const TOAST_LABEL = {
@@ -76,7 +77,7 @@ function AppLayout({ children }) {
       <div className="cf-backdrop" aria-hidden="true"><i className="cf-decal cf-decal-a" /><i className="cf-decal cf-decal-b" /></div>
       <aside className="shell-rail">
         <div className="shell-rail-head">
-          <img src={logo} alt="Core Forge — We build. You grow." className="shell-rail-logo" />
+          <img src={collapsed ? mark : logo} alt="Core Forge — We build. You grow." className="shell-rail-logo" />
           <button
             className="shell-rail-toggle"
             onClick={() => setCollapsed((c) => !c)}
