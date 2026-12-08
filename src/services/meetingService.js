@@ -1,5 +1,7 @@
 // src/services/meetingService.js
 // Firestore operations for the Meetings module.
+// V2: calendarEventId links a meeting created from an approved CoreForge
+// calendar entry back to that entry.
 
 import {
   collection,
@@ -29,6 +31,7 @@ export async function createMeeting(data, createdBy) {
     notes: data.notes.trim(),
     actionItems: data.actionItems.trim(),
     status: data.status || "scheduled",
+    calendarEventId: data.calendarEventId || null,
     createdBy: createdBy || null,
     createdAt: serverTimestamp(),
   });

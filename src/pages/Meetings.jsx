@@ -1,15 +1,26 @@
 // src/pages/Meetings.jsx
+// V2: every person can add their own minutes once a meeting has been held,
+// and past meetings stay browsable with their minutes. Changes notify the team.
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
+import { useSearchParams } from "react-router-dom";
 import AppLayout from "../components/AppLayout";
+import MeetingMinutes from "../components/MeetingMinutes";
 import { useAuth } from "../context/AuthContext";
+import { useActor } from "../hooks/useActor";
+import { notify } from "../services/activityService";
+import {
+  countMinutesByMeeting,
+  deleteMinutesForMeeting,
+  meetingHeld,
+} from "../services/minutesService";
 import {
   createMeeting,
   listMeetings,
   updateMeeting,
   deleteMeeting,
 } from "../services/meetingService";
-import { toInputValue, toDisplay } from "../utils/dates";
+import { toInputValue, toDisplay, toDate } from "../utils/dates";
 import "../components/Modal.css";
 import "./Meetings.css";
 
@@ -46,10 +57,26 @@ function statusLabel(v) {
   return STATUS_OPTIONS.find((s) => s.value === v)?.label || v;
 }
 
+const VIEW_TABS = [
+  { value: "all", label: "All" },
+  { value: "upcoming", label: "Upcoming" },
+  { value: "past", label: "Past" },
+];
+
+function dateMillis(m) {
+  const d = toDate(m.date);
+  return d ? d.getTime() : 0;
+}
+
 function Meetings() {
   const { user } = useAuth();
+  const actor = useActor();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const [meetings, setMeetings] = useState([]);
+  const [minuteCounts, setMinuteCounts] = useState({});
+  const [view, setView] = useState("all");
+  const [minutesMeeting, setMinutesMeeting] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -66,7 +93,12 @@ function Meetings() {
     setLoading(true);
     setError("");
     try {
-      setMeetings(await listMeetings());
+      const [list, counts] = await Promise.all([
+        listMeetings(),
+        countMinutesByMeeting().catch(() => ({})),
+      ]);
+      setMeetings(list);
+      setMinuteCounts(counts);
     } catch (err) {
       console.error(err);
       setError("Could not load meetings.");
@@ -78,6 +110,33 @@ function Meetings() {
   useEffect(() => {
     load();
   }, []);
+
+  // Notification links open minutes directly: /meetings?minutes=<meetingId>
+  const minutesParam = searchParams.get("minutes");
+  const openMinutes = minutesMeeting || (minutesParam ? meetings.find((m) => m.id === minutesParam) || null : null);
+
+  function closeMinutes() {
+    setMinutesMeeting(null);
+    if (minutesParam) setSearchParams({}, { replace: true });
+  }
+
+  async function refreshMinuteCounts() {
+    try {
+      setMinuteCounts(await countMinutesByMeeting());
+    } catch (err) {
+      console.error(err);
+    }
+  }
+
+  const visibleMeetings = useMemo(() => {
+    if (view === "upcoming") {
+      return meetings.filter((m) => !meetingHeld(m) && m.status !== "cancelled").sort((a, b) => dateMillis(a) - dateMillis(b));
+    }
+    if (view === "past") {
+      return meetings.filter((m) => meetingHeld(m)).sort((a, b) => dateMillis(b) - dateMillis(a));
+    }
+    return meetings;
+  }, [meetings, view]);
 
   function openCreate() {
     setModalMode("create");
@@ -123,8 +182,22 @@ function Meetings() {
     try {
       if (modalMode === "edit" && editingId) {
         await updateMeeting(editingId, form);
+        notify({
+          type: "meeting",
+          title: form.status === "cancelled" ? "Meeting cancelled" : "Meeting updated",
+          description: `${form.title} — ${toDisplay(form.date ? new Date(form.date + "T00:00:00") : null)}${form.time ? " " + form.time : ""}`,
+          link: "/meetings",
+          actor,
+        });
       } else {
         await createMeeting(form, user?.uid);
+        notify({
+          type: "meeting",
+          title: "Meeting scheduled",
+          description: `${form.title} — ${toDisplay(form.date ? new Date(form.date + "T00:00:00") : null)}${form.time ? " " + form.time : ""}`,
+          link: "/meetings",
+          actor,
+        });
       }
       closeModal();
       await load();
@@ -148,6 +221,8 @@ function Meetings() {
     setDeleting(true);
     try {
       await deleteMeeting(deleteTarget.id);
+      deleteMinutesForMeeting(deleteTarget.id).catch((err) => console.error(err));
+      notify({ type: "meeting", title: "Meeting deleted", description: deleteTarget.title, link: "/meetings", actor });
       setDeleteTarget(null);
       await load();
     } catch (err) {
@@ -168,11 +243,25 @@ function Meetings() {
       {loading && <div className="mt-status">Loading meetings…</div>}
       {error && <div className="mt-status mt-error">{error}</div>}
 
+      {!loading && !error && meetings.length > 0 && (
+        <div className="mt-tabs">
+          {VIEW_TABS.map((t) => (
+            <button key={t.value} className={"mt-tab" + (view === t.value ? " is-active" : "")} onClick={() => setView(t.value)}>
+              {t.label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {!loading && !error && meetings.length > 0 && visibleMeetings.length === 0 && (
+        <div className="mt-empty">{view === "past" ? "No meetings have been held yet." : "No upcoming meetings."}</div>
+      )}
+
       {!loading && !error && meetings.length === 0 && (
         <div className="mt-empty">No meetings yet. Schedule your first meeting.</div>
       )}
 
-      {!loading && !error && meetings.length > 0 && (
+      {!loading && !error && visibleMeetings.length > 0 && (
         <div className="mt-table">
           <div className="mt-row mt-row-header">
             <div className="mt-cell mt-cell-title">Title</div>
@@ -183,7 +272,7 @@ function Meetings() {
             <div className="mt-cell mt-cell-actions">Actions</div>
           </div>
 
-          {meetings.map((m) => (
+          {visibleMeetings.map((m) => (
             <div className="mt-row" key={m.id}>
               <div className="mt-cell mt-cell-title">{m.title}</div>
               <div className="mt-cell mt-cell-type">
@@ -195,6 +284,9 @@ function Meetings() {
                 <span className={"mt-badge status-" + m.status}>{statusLabel(m.status)}</span>
               </div>
               <div className="mt-cell mt-cell-actions">
+                <button className={"mt-action-btn mt-minutes-btn" + (meetingHeld(m) ? "" : " is-muted")} onClick={() => setMinutesMeeting(m)} title={meetingHeld(m) ? "Read or add minutes" : "Minutes open once the meeting is held"}>
+                  Minutes{minuteCounts[m.id] ? <span className="mt-minutes-count">{minuteCounts[m.id]}</span> : null}
+                </button>
                 <button className="mt-action-btn" onClick={() => openEdit(m)}>Edit</button>
                 <button className="mt-action-btn mt-action-danger" onClick={() => askDelete(m)}>Delete</button>
               </div>
@@ -274,6 +366,10 @@ function Meetings() {
             </div>
           </div>
         </div>
+      )}
+
+      {openMinutes && (
+        <MeetingMinutes meeting={openMinutes} actor={actor} onClose={closeMinutes} onChanged={refreshMinuteCounts} />
       )}
 
       {deleteTarget && (

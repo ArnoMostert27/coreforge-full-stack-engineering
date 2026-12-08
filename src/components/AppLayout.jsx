@@ -1,8 +1,9 @@
 // src/components/AppLayout.jsx
 // Persistent application shell: collapsible navigation rail + top bar + content.
 // Nav items are filtered by the current user's role (UI-level restriction).
+// The bell shows a live unread count from the in-house activity feed.
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { signOut } from "firebase/auth";
 import { PanelLeftClose, PanelLeftOpen, LogOut, Search, Bell, Calendar } from "lucide-react";
@@ -10,12 +11,22 @@ import { auth } from "../firebase";
 import { useAuth } from "../context/AuthContext";
 import { NAV_SECTIONS } from "../navigation";
 import { visibleForRole } from "../permissions";
+import { subscribeActivity } from "../services/activityService";
 import "./AppLayout.css";
 
 function AppLayout({ children }) {
   const navigate = useNavigate();
   const { user, profile } = useAuth();
   const [collapsed, setCollapsed] = useState(false);
+  const [unread, setUnread] = useState(0);
+
+  useEffect(() => {
+    if (!user?.email) return undefined;
+    const unsubscribe = subscribeActivity(user.email, (items) => {
+      setUnread(items.filter((n) => !n.read).length);
+    });
+    return unsubscribe;
+  }, [user?.email]);
 
   const role = profile?.role || "admin";
 
@@ -78,7 +89,10 @@ function AppLayout({ children }) {
           <div className="shell-topbar-user">
             <button className="shell-icon-btn" title="Calendar" onClick={() => navigate("/calendar")}><Calendar size={16} strokeWidth={1.75} /></button>
             <button className="shell-icon-btn" title="Search" onClick={() => navigate("/search")}><Search size={16} strokeWidth={1.75} /></button>
-            <button className="shell-icon-btn" title="Notifications" onClick={() => navigate("/notifications")}><Bell size={16} strokeWidth={1.75} /></button>
+            <button className="shell-icon-btn shell-bell" title={unread ? unread + " unread notifications" : "Notifications"} onClick={() => navigate("/notifications")}>
+              <Bell size={16} strokeWidth={1.75} />
+              {unread > 0 && <span className="shell-bell-badge">{unread > 99 ? "99+" : unread}</span>}
+            </button>
             <span className="shell-user-email">{user?.email}</span>
             {profile?.role && <span className="shell-user-role">{profile.role}</span>}
             <button className="shell-logout" onClick={handleLogout}>

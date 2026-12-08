@@ -1,6 +1,6 @@
 // src/navigation.js
-// LOCKED navigation structure for CoreForge V1. Administration, Security,
-// Settings, Accounts now implemented.
+// CoreForge navigation. V1 structure plus the V2 additions:
+// Chat (Core), Improvements & Innovation (Business), Rules of Engagement (Knowledge).
 
 import {
   LayoutDashboard,
@@ -24,6 +24,9 @@ import {
   Sparkles,
   Bot,
   KeyRound,
+  MessagesSquare,
+  Lightbulb,
+  ScrollText,
 } from "lucide-react";
 
 export const NAV_SECTIONS = [
@@ -32,6 +35,7 @@ export const NAV_SECTIONS = [
     items: [
       { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard, ready: true },
       { to: "/team", label: "Team", icon: Users, ready: true },
+      { to: "/chat", label: "Chat", icon: MessagesSquare, ready: true },
     ],
   },
   {
@@ -50,6 +54,7 @@ export const NAV_SECTIONS = [
       { to: "/contracts", label: "Contracts", icon: FileText, ready: true },
       { to: "/invoices", label: "Invoices", icon: Receipt, ready: true },
       { to: "/payments", label: "Payments", icon: CircleDollarSign, ready: true },
+      { to: "/improvements", label: "Improvements & Innovation", icon: Lightbulb, ready: true },
     ],
   },
   {
@@ -65,6 +70,7 @@ export const NAV_SECTIONS = [
       { to: "/documentation", label: "Documentation", icon: BookOpen, ready: true },
       { to: "/meetings", label: "Meetings", icon: CalendarClock, ready: true },
       { to: "/decisions", label: "Decisions", icon: Network, ready: true },
+      { to: "/rules-of-engagement", label: "Rules of Engagement", icon: ScrollText, ready: true },
     ],
   },
   {

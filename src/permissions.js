@@ -1,10 +1,13 @@
 // src/permissions.js
-// Centralized, reusable role-based access map for CoreForge V1.
+// Centralized, reusable role-based access map for CoreForge.
 // UI-level only (per locked spec). Admin = full access.
 //
 // /accounts (the credential vault) is deliberately absent from the manager and
 // developer lists — admins only. Mirror this in your Firestore security rules;
 // this map does not protect the data on its own.
+
+// Routes every role can open (V2 company-wide features).
+const EVERYONE = ["/chat", "/improvements", "/rules-of-engagement", "/calendar", "/notifications", "/search"];
 
 export const ROLE_ACCESS = {
   admin: "*", // all routes
@@ -18,6 +21,7 @@ export const ROLE_ACCESS = {
     "/documentation",
     "/decisions",
     "/announcements",
+    ...EVERYONE,
   ],
   developer: [
     "/dashboard",
@@ -25,6 +29,8 @@ export const ROLE_ACCESS = {
     "/tasks",
     "/deployments",
     "/documentation",
+    "/meetings", // V2: every person adds their own meeting minutes
+    ...EVERYONE,
   ],
 };
 

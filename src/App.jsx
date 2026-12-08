@@ -1,5 +1,5 @@
 // src/App.jsx
-// Implemented through Phase 6.
+// Implemented through Phase 6 + V2 (chat, rules of engagement, improvements).
 
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import ProtectedRoute from "./components/ProtectedRoute";
@@ -28,6 +28,9 @@ import Administration from "./pages/Administration";
 import Accounts from "./pages/Accounts";
 import Security from "./pages/Security";
 import Settings from "./pages/Settings";
+import Chat from "./pages/Chat";
+import RulesOfEngagement from "./pages/RulesOfEngagement";
+import Improvements from "./pages/Improvements";
 import { NAV_SECTIONS } from "./navigation";
 
 const IMPLEMENTED = {
@@ -50,6 +53,9 @@ const IMPLEMENTED = {
   "/accounts": Accounts,
   "/security": Security,
   "/settings": Settings,
+  "/chat": Chat,
+  "/rules-of-engagement": RulesOfEngagement,
+  "/improvements": Improvements,
 };
 
 const comingSoonRoutes = NAV_SECTIONS.flatMap((group) =>
@@ -82,6 +88,9 @@ function App() {
         <Route path="/accounts" element={<ProtectedRoute><Accounts /></ProtectedRoute>} />
         <Route path="/security" element={<ProtectedRoute><Security /></ProtectedRoute>} />
         <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
+        <Route path="/chat" element={<ProtectedRoute><Chat /></ProtectedRoute>} />
+        <Route path="/rules-of-engagement" element={<ProtectedRoute><RulesOfEngagement /></ProtectedRoute>} />
+        <Route path="/improvements" element={<ProtectedRoute><Improvements /></ProtectedRoute>} />
 
         <Route path="/calendar" element={<ProtectedRoute><Calendar /></ProtectedRoute>} />
         <Route path="/search" element={<ProtectedRoute><Search /></ProtectedRoute>} />

@@ -34,3 +34,8 @@
 .shell-content { flex: 1; padding: var(--cf-space-6) var(--cf-space-5); overflow-y: auto; }
 .page-title { font-size: 13px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--cf-text-dim); margin-bottom: var(--cf-space-3); }
 .page-placeholder { color: var(--cf-text-muted); font-size: 14px; }
+/* V2: unread badge on the notifications bell */
+.shell-bell { position: relative; }
+.shell-bell-badge { position: absolute; top: -6px; right: -7px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--cf-accent); color: #0e1013; font-family: var(--cf-font-mono); font-size: 9px; font-weight: 700; line-height: 16px; text-align: center; }
+/* V2: let long nav labels (e.g. "Improvements & Innovation") wrap when expanded */
+.shell:not(.is-collapsed) .shell-nav-label { white-space: normal; line-height: 1.3; }

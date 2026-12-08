@@ -1,5 +1,7 @@
 // src/services/calendarService.js
 // Read-only aggregation of dated items across CoreForge into calendar events.
+// V2: confirmed CoreForge calendar entries are included (type "coreforge").
+// Meetings created from such an entry are skipped so they don't show twice.
 
 import { listTasks } from "./taskService";
 import { listProjects } from "./projectService";
@@ -7,11 +9,12 @@ import { listContracts } from "./contractService";
 import { listInvoices } from "./invoiceService";
 import { listMeetings } from "./meetingService";
 import { listDeployments } from "./deploymentService";
+import { listCompanyEntries } from "./scheduleService";
 import { toDate } from "../utils/dates";
 
 // Returns a flat list of events: { id, title, date (JS Date), type, source, link }
 export async function loadCalendarEvents() {
-  const [tasks, projects, contracts, invoices, meetings, deployments] =
+  const [tasks, projects, contracts, invoices, meetings, deployments, entries] =
     await Promise.all([
       listTasks(),
       listProjects(),
@@ -19,6 +22,8 @@ export async function loadCalendarEvents() {
       listInvoices(),
       listMeetings(),
       listDeployments(),
+      // Never let missing rules for the new collection break the calendar.
+      listCompanyEntries().catch(() => []),
     ]);
 
   const events = [];
@@ -77,6 +82,7 @@ export async function loadCalendarEvents() {
   });
 
   meetings.forEach((m) => {
+    if (m.calendarEventId) return;
     const d = toDate(m.date);
     if (d) {
       events.push({
@@ -100,6 +106,22 @@ export async function loadCalendarEvents() {
         type: "deployment",
         source: "Deployment",
         link: "/deployments",
+      });
+    }
+  });
+
+  entries.forEach((en) => {
+    if (en.status !== "confirmed") return;
+    const d = toDate(en.date);
+    if (d) {
+      events.push({
+        id: "entry-" + en.id,
+        entryId: en.id,
+        title: (en.startTime ? en.startTime + " " : "") + en.title,
+        date: d,
+        type: "coreforge",
+        source: "CoreForge " + (en.kind || "entry"),
+        link: "/calendar?entry=" + en.id,
       });
     }
   });

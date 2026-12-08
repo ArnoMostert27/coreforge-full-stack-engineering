@@ -1,7 +1,14 @@
 // src/pages/Kanban.jsx
+// V2: every move raises an in-house notification and is logged in the task's
+// Comms thread. The speech-bubble on a card opens that thread.
 
 import { useState, useEffect, useMemo } from "react";
+import { MessageSquareText } from "lucide-react";
 import AppLayout from "../components/AppLayout";
+import TaskComms from "../components/TaskComms";
+import { useActor } from "../hooks/useActor";
+import { notify } from "../services/activityService";
+import { logStatusChange } from "../services/taskCommService";
 import { listTasks, updateTaskStatus } from "../services/taskService";
 import { listProjects } from "../services/projectService";
 import { listUsers } from "../services/userService";
@@ -15,6 +22,10 @@ const COLUMNS = [
   { key: "review", label: "Review" },
   { key: "done", label: "Done" },
 ];
+
+function columnLabel(key) {
+  return COLUMNS.find((c) => c.key === key)?.label || key;
+}
 
 function memberName(u) {
   return u?.displayName || u?.email || "";
@@ -37,6 +48,8 @@ function Kanban() {
   const [overColumn, setOverColumn] = useState(null);
 
   const [assigneeFilter, setAssigneeFilter] = useState("all");
+  const [commsTask, setCommsTask] = useState(null);
+  const actor = useActor();
 
   async function loadAll() {
     setLoading(true);
@@ -110,6 +123,16 @@ function Kanban() {
     try {
       // Pass the full task so recurrence can regenerate on completion.
       await updateTaskStatus(task, columnKey);
+      const from = columnLabel(task.status);
+      const to = columnLabel(columnKey);
+      logStatusChange(task, from, to, actor);
+      notify({
+        type: "kanban",
+        title: columnKey === "done" ? "Task completed" : "Task moved",
+        description: `${task.title}: ${from} → ${to}`,
+        link: "/kanban",
+        actor,
+      });
       // If it became done and was recurring, a new task now exists — reload.
       if (columnKey === "done" && task.recurrence && task.recurrence !== "none") {
         await loadAll();
@@ -188,11 +211,21 @@ function Kanban() {
                       >
                         <div className="kanban-card-top">
                           <div className="kanban-card-title">{t.title}</div>
-                          {who && (
-                            <span className="kanban-avatar" title={who}>
-                              {initials(who)}
-                            </span>
-                          )}
+                          <div className="kanban-card-icons">
+                            <button
+                              className="kanban-comms-btn"
+                              title="Task communications"
+                              onClick={() => setCommsTask(t)}
+                              onMouseDown={(e) => e.stopPropagation()}
+                            >
+                              <MessageSquareText size={13} strokeWidth={1.75} />
+                            </button>
+                            {who && (
+                              <span className="kanban-avatar" title={who}>
+                                {initials(who)}
+                              </span>
+                            )}
+                          </div>
                         </div>
 
                         <div className="kanban-card-meta">
@@ -223,6 +256,14 @@ function Kanban() {
             );
           })}
         </div>
+      )}
+      {commsTask && (
+        <TaskComms
+          task={commsTask}
+          users={members}
+          actor={actor}
+          onClose={() => setCommsTask(null)}
+        />
       )}
     </AppLayout>
   );

@@ -1,0 +1,141 @@
+// src/services/activityService.js
+// In-house, event-based notifications ("activity"). Every create / update /
+// move / mention writes one small record with a short description.
+//
+// Record shape (collection "activity"):
+//   type         task | kanban | comm | project | milestone | meeting | minutes
+//                | calendar | idea | chat | announcement
+//   title        short headline, e.g. "Task moved"
+//   description  one line, max 160 chars
+//   link         route to open, e.g. "/kanban"
+//   actorEmail / actorName   who did it (never notified about their own action)
+//   recipients   ["*"] for everyone, or a list of lower-cased emails
+//   readBy       emails that have read it
+//   createdAt
+//
+// Optional email: pass email: true to also email targeted recipients (never "*").
+
+import {
+  collection,
+  addDoc,
+  doc,
+  updateDoc,
+  query,
+  orderBy,
+  limit,
+  onSnapshot,
+  writeBatch,
+  arrayUnion,
+  serverTimestamp,
+} from "firebase/firestore";
+import { db } from "../firebase";
+import { emailKey, teamDirectory, nameForEmail } from "../utils/people";
+import { listUsers } from "./userService";
+import { emailEnabled, sendEmails } from "./emailService";
+
+const activityRef = collection(db, "activity");
+const FEED_SIZE = 150;
+
+function clip(text, max = 160) {
+  const t = String(text || "").replace(/\s+/g, " ").trim();
+  return t.length > max ? t.slice(0, max - 1) + "…" : t;
+}
+
+// Write a notification. Never throws — a failed notification must not break the action.
+export async function notify({
+  type,
+  title,
+  description,
+  link,
+  actor,
+  recipients = ["*"],
+  email = false,
+}) {
+  try {
+    const actorEmail = emailKey(actor?.email);
+    const isBroadcast = recipients.includes("*");
+    const targets = isBroadcast
+      ? ["*"]
+      : Array.from(new Set(recipients.map(emailKey))).filter((e) => e && e !== actorEmail);
+
+    if (targets.length === 0) return;
+
+    await addDoc(activityRef, {
+      type: type || "system",
+      title: clip(title, 80),
+      description: clip(description),
+      link: link || "/notifications",
+      actorEmail: actorEmail || null,
+      actorName: actor?.name || "Someone",
+      recipients: targets,
+      readBy: [],
+      createdAt: serverTimestamp(),
+    });
+
+    if (email && !isBroadcast && emailEnabled()) {
+      const directory = teamDirectory(await listUsers());
+      const batch = targets.map((to) => ({
+        toEmail: to,
+        toName: nameForEmail(directory, to),
+        subject: "CoreForge: " + clip(title, 80),
+        message: (actor?.name || "Someone") + " — " + clip(description, 400),
+        link,
+      }));
+      // Fire-and-forget: emails are spaced 1s apart.
+      sendEmails(batch);
+    }
+  } catch (err) {
+    console.error("Notification failed:", err);
+  }
+}
+
+function isForMe(n, me) {
+  if (!me) return false;
+  if (n.actorEmail === me) return false;
+  const r = n.recipients || [];
+  return r.includes("*") || r.includes(me);
+}
+
+// Live feed for the signed-in person. Returns an unsubscribe function.
+// cb receives [{ id, ...data, date: Date|null, read: boolean }]
+export function subscribeActivity(email, cb, onError) {
+  const me = emailKey(email);
+  const q = query(activityRef, orderBy("createdAt", "desc"), limit(FEED_SIZE));
+  return onSnapshot(
+    q,
+    { includeMetadataChanges: false },
+    (snap) => {
+      const items = snap.docs
+        .map((d) => {
+          const data = d.data({ serverTimestamps: "estimate" });
+          return {
+            id: d.id,
+            ...data,
+            date: data.createdAt?.toDate ? data.createdAt.toDate() : null,
+            read: (data.readBy || []).includes(me),
+          };
+        })
+        .filter((n) => isForMe(n, me));
+      cb(items);
+    },
+    (err) => {
+      console.error("Activity feed failed:", err);
+      if (onError) onError(err);
+    }
+  );
+}
+
+export async function markActivityRead(id, email) {
+  const me = emailKey(email);
+  if (!me) return;
+  await updateDoc(doc(db, "activity", id), { readBy: arrayUnion(me) });
+}
+
+export async function markAllActivityRead(ids, email) {
+  const me = emailKey(email);
+  if (!me || ids.length === 0) return;
+  // Batches cap at 500 writes; the feed is capped at 150.
+  const batch = writeBatch(db);
+  ids.forEach((id) => batch.update(doc(db, "activity", id), { readBy: arrayUnion(me) }));
+  await batch.commit();
+}

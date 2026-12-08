@@ -24,3 +24,21 @@
 .ntf-card-date { font-family: var(--cf-font-mono); font-size: 10px; color: var(--cf-text-dim); margin-top: 3px; }
 .ntf-dismiss { width: 44px; flex-shrink: 0; background: transparent; border: none; border-left: 1px solid var(--cf-border); color: var(--cf-text-dim); font-size: 18px; cursor: pointer; }
 .ntf-dismiss:hover { color: var(--cf-error); background: var(--cf-surface-2); }
+/* V2: Activity / Reminders tabs + activity cards */
+.ntf-tabs { display: flex; gap: var(--cf-space-2); margin-bottom: var(--cf-space-4); border-bottom: 1px solid var(--cf-border); }
+.ntf-tab { display: inline-flex; align-items: center; gap: 6px; background: transparent; border: none; border-bottom: 2px solid transparent; margin-bottom: -1px; color: var(--cf-text-muted); font-family: var(--cf-font-sans); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.8px; padding: 8px 12px; cursor: pointer; }
+.ntf-tab:hover { color: var(--cf-text); }
+.ntf-tab.is-active { color: var(--cf-accent); border-bottom-color: var(--cf-accent); }
+.ntf-tab-count { min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--cf-accent); color: #0e1013; font-family: var(--cf-font-mono); font-size: 9px; font-weight: 700; line-height: 16px; text-align: center; }
+.ntf-activity { display: flex; gap: var(--cf-space-3); align-items: flex-start; }
+.ntf-activity-body { flex: 1; min-width: 0; }
+.ntf-actor { flex: none; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--cf-accent); color: var(--cf-accent); background: var(--cf-inset); font-family: var(--cf-font-mono); font-size: 9.5px; font-weight: 600; display: flex; align-items: center; justify-content: center; margin-top: 1px; }
+.ntf-type { font-family: var(--cf-font-mono); font-size: 9px; text-transform: uppercase; letter-spacing: 1px; color: var(--cf-text-dim); border: 1px solid var(--cf-border-2); border-radius: var(--cf-radius-sm); padding: 1px 5px; }
+.ntf-new-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--cf-accent); margin-left: auto; }
+.ntf-card.type-kanban { border-left-color: var(--cf-info); }
+.ntf-card.type-comm { border-left-color: var(--cf-warn); }
+.ntf-card.type-project, .ntf-card.type-milestone { border-left-color: var(--cf-ok); }
+.ntf-card.type-minutes { border-left-color: var(--cf-accent); }
+.ntf-card.type-calendar { border-left-color: #9b7fd9; }
+.ntf-card.type-idea { border-left-color: var(--cf-accent-2); }
+.ntf-card.type-chat { border-left-color: var(--cf-info); }

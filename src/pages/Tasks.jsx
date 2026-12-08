@@ -1,8 +1,20 @@
 // src/pages/Tasks.jsx
+// V2: each task has a ticket-style Comms thread; create/update/delete/assign
+// raise in-house notifications (assignment also emails the assignee).
 
 import { useState, useEffect, useMemo } from "react";
+import { useSearchParams } from "react-router-dom";
 import AppLayout from "../components/AppLayout";
+import TaskComms from "../components/TaskComms";
 import { useAuth } from "../context/AuthContext";
+import { useActor } from "../hooks/useActor";
+import { notify } from "../services/activityService";
+import {
+  countCommsByTask,
+  logStatusChange,
+  deleteCommsForTask,
+} from "../services/taskCommService";
+import { emailForUserId } from "../utils/people";
 import { listProjects } from "../services/projectService";
 import { listUsers } from "../services/userService";
 import {
@@ -72,8 +84,12 @@ function initials(name) {
 
 function Tasks() {
   const { user } = useAuth();
+  const actor = useActor();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const [tasks, setTasks] = useState([]);
+  const [commCounts, setCommCounts] = useState({});
+  const [commsTask, setCommsTask] = useState(null);
   const [projects, setProjects] = useState([]);
   const [members, setMembers] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -94,14 +110,17 @@ function Tasks() {
     setLoading(true);
     setError("");
     try {
-      const [taskData, projectData, memberData] = await Promise.all([
+      const [taskData, projectData, memberData, counts] = await Promise.all([
         listTasks(),
         listProjects(),
         listUsers(),
+        // Comms counts are a nice-to-have: never let them block the task list.
+        countCommsByTask().catch(() => ({})),
       ]);
       setTasks(taskData);
       setProjects(projectData);
       setMembers(memberData);
+      setCommCounts(counts);
     } catch (err) {
       console.error(err);
       setError("Could not load tasks.");
@@ -113,6 +132,27 @@ function Tasks() {
   useEffect(() => {
     loadAll();
   }, []);
+
+  // Notification links open a thread directly: /tasks?comms=<taskId>
+  const commsParam = searchParams.get("comms");
+  const openThread = commsTask || (commsParam ? tasks.find((t) => t.id === commsParam) || null : null);
+
+  function openComms(task) {
+    setCommsTask(task);
+  }
+
+  function closeComms() {
+    setCommsTask(null);
+    if (commsParam) setSearchParams({}, { replace: true });
+  }
+
+  async function refreshCounts() {
+    try {
+      setCommCounts(await countCommsByTask());
+    } catch (err) {
+      console.error(err);
+    }
+  }
 
   function projectName(projectId) {
     if (!projectId) return "—";
@@ -188,10 +228,56 @@ function Tasks() {
     }
     setSaving(true);
     try {
+      const assigneeEmail = emailForUserId(members, form.assigneeId);
       if (modalMode === "edit" && editingId) {
+        const before = tasks.find((t) => t.id === editingId) || {};
         await updateTask(editingId, form);
+
+        const statusChanged = before.status && before.status !== form.status;
+        const reassigned = (before.assigneeId || "") !== (form.assigneeId || "");
+        if (statusChanged) {
+          logStatusChange({ id: editingId, title: form.title }, statusLabel(before.status), statusLabel(form.status), actor);
+        }
+        notify({
+          type: "task",
+          title: statusChanged ? "Task status changed" : "Task updated",
+          description: statusChanged
+            ? `${form.title}: ${statusLabel(before.status)} → ${statusLabel(form.status)}`
+            : `${form.title} was edited`,
+          link: "/tasks",
+          actor,
+        });
+        if (reassigned && assigneeEmail) {
+          notify({
+            type: "task",
+            title: "Task assigned to you",
+            description: `${form.title} (${priorityLabel(form.priority)} priority)`,
+            link: "/tasks",
+            actor,
+            recipients: [assigneeEmail],
+            email: true,
+          });
+        }
       } else {
         await createTask(form, user?.uid);
+        notify({
+          type: "task",
+          title: "Task created",
+          description: `${form.title}${form.assigneeName ? " → " + form.assigneeName : ""}`,
+          link: "/tasks",
+          actor,
+        });
+        if (assigneeEmail) {
+          notify({
+            type: "task",
+            title: "Task assigned to you",
+            description: `${form.title} (${priorityLabel(form.priority)} priority)`,
+            link: "/tasks",
+            actor,
+            recipients: [assigneeEmail],
+            email: true,
+          });
+        }
       }
       setModalMode(null);
       setEditingId(null);
@@ -217,6 +303,14 @@ function Tasks() {
     setDeleting(true);
     try {
       await deleteTask(deleteTarget.id);
+      deleteCommsForTask(deleteTarget.id).catch((err) => console.error(err));
+      notify({
+        type: "task",
+        title: "Task deleted",
+        description: deleteTarget.title,
+        link: "/tasks",
+        actor,
+      });
       setDeleteTarget(null);
       await loadAll();
     } catch (err) {
@@ -325,6 +419,9 @@ function Tasks() {
                   )}
                 </div>
                 <div className="tasks-cell tasks-cell-actions">
+                  <button className="tasks-action-btn tasks-comms-btn" onClick={() => openComms(t)} title="Task communications">
+                    Comms{commCounts[t.id] ? <span className="tasks-comms-count">{commCounts[t.id]}</span> : null}
+                  </button>
                   <button className="tasks-action-btn" onClick={() => openEdit(t)}>
                     Edit
                   </button>
@@ -498,6 +595,16 @@ function Tasks() {
             </div>
           </div>
         </div>
+      )}
+
+      {openThread && (
+        <TaskComms
+          task={openThread}
+          users={members}
+          actor={actor}
+          onClose={closeComms}
+          onChanged={refreshCounts}
+        />
       )}
 
       {deleteTarget && (

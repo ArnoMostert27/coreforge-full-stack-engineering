@@ -3,6 +3,8 @@
 import { useState, useEffect } from "react";
 import AppLayout from "../components/AppLayout";
 import { useAuth } from "../context/AuthContext";
+import { useActor } from "../hooks/useActor";
+import { notify } from "../services/activityService";
 import {
   createProject,
   listProjects,
@@ -18,6 +20,7 @@ const EMPTY_FORM = { name: "", description: "", status: "active" };
 
 function Projects() {
   const { user } = useAuth();
+  const actor = useActor();
 
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -92,8 +95,10 @@ function Projects() {
     try {
       if (modalMode === "edit" && editingId) {
         await updateProject(editingId, form);
+        notify({ type: "project", title: "Project updated", description: form.name + (form.status ? " — " + form.status : ""), link: "/projects", actor });
       } else {
         await createProject(form, user?.uid);
+        notify({ type: "project", title: "Project created", description: form.name, link: "/projects", actor });
       }
       setModalMode(null);
       setEditingId(null);
@@ -121,6 +126,7 @@ function Projects() {
     setDeleting(true);
     try {
       await deleteProject(deleteTarget.id);
+      notify({ type: "project", title: "Project deleted", description: deleteTarget.name, link: "/projects", actor });
       setDeleteTarget(null);
       await loadProjects();
     } catch (err) {

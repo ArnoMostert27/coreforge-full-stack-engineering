@@ -3,6 +3,8 @@
 import { useState, useEffect } from "react";
 import AppLayout from "../components/AppLayout";
 import { useAuth } from "../context/AuthContext";
+import { useActor } from "../hooks/useActor";
+import { notify } from "../services/activityService";
 import {
   createAnnouncement,
   listAnnouncements,
@@ -55,6 +57,7 @@ function statusLabel(v) {
 
 function Announcements() {
   const { user, profile } = useAuth();
+  const actor = useActor();
 
   const [announcements, setAnnouncements] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -131,8 +134,10 @@ function Announcements() {
     try {
       if (modalMode === "edit" && editingId) {
         await updateAnnouncement(editingId, form);
+        notify({ type: "announcement", title: form.status === "published" ? "Announcement published" : "Announcement updated", description: form.title, link: "/announcements", actor });
       } else {
         await createAnnouncement(form, user?.uid);
+        notify({ type: "announcement", title: form.status === "published" ? "Announcement published" : "Announcement drafted", description: form.title, link: "/announcements", actor });
       }
       closeModal();
       await load();
@@ -156,6 +161,7 @@ function Announcements() {
     setDeleting(true);
     try {
       await deleteAnnouncement(deleteTarget.id);
+      notify({ type: "announcement", title: "Announcement deleted", description: deleteTarget.title, link: "/announcements", actor });
       setDeleteTarget(null);
       await load();
     } catch (err) {

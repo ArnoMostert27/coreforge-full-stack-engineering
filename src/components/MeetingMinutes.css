@@ -1,0 +1,23 @@
+/* src/components/MeetingMinutes.css */
+
+.mm-panel { max-width: 680px; max-height: 90vh; overflow-y: auto; }
+.mm-head { border-bottom: 1px solid var(--cf-border); padding-bottom: var(--cf-space-4); margin-bottom: var(--cf-space-4); }
+.mm-eyebrow { font-family: var(--cf-font-mono); font-size: 10px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--cf-text-dim); margin-bottom: 4px; }
+.mm-title { font-size: 16px; font-weight: 600; color: var(--cf-text); }
+.mm-meta { display: flex; gap: var(--cf-space-3); flex-wrap: wrap; margin-top: 5px; font-family: var(--cf-font-mono); font-size: 11px; color: var(--cf-text-dim); }
+.mm-agenda { margin-top: var(--cf-space-3); font-size: 12.5px; color: var(--cf-text-muted); line-height: 1.5; white-space: pre-wrap; }
+.mm-agenda b { color: var(--cf-text); font-weight: 600; }
+
+.mm-list { display: flex; flex-direction: column; gap: var(--cf-space-3); margin-bottom: var(--cf-space-5); }
+.mm-empty { background: var(--cf-inset); border: 1px dashed var(--cf-border-2); border-radius: var(--cf-radius-sm); color: var(--cf-text-dim); font-size: 12.5px; text-align: center; padding: var(--cf-space-5); }
+.mm-entry { background: var(--cf-inset); border: 1px solid var(--cf-border); border-left: 3px solid var(--cf-info); border-radius: var(--cf-radius-sm); padding: var(--cf-space-3) var(--cf-space-4); }
+.mm-entry.is-mine { border-left-color: var(--cf-accent); }
+.mm-entry-top { display: flex; align-items: center; gap: var(--cf-space-2); margin-bottom: var(--cf-space-3); }
+.mm-avatar { width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--cf-accent); color: var(--cf-accent); font-family: var(--cf-font-mono); font-size: 9px; font-weight: 600; display: flex; align-items: center; justify-content: center; }
+.mm-author { font-size: 13px; font-weight: 600; color: var(--cf-text); }
+.mm-time { font-family: var(--cf-font-mono); font-size: 10px; color: var(--cf-text-dim); }
+.mm-del { margin-left: auto; background: transparent; border: none; color: var(--cf-text-dim); font-size: 16px; line-height: 1; cursor: pointer; }
+.mm-del:hover { color: var(--cf-error); }
+.mm-block-label { font-family: var(--cf-font-mono); font-size: 9px; text-transform: uppercase; letter-spacing: 1px; color: var(--cf-text-dim); margin: var(--cf-space-2) 0 3px; }
+.mm-block { font-size: 13px; line-height: 1.6; color: var(--cf-text-muted); white-space: pre-wrap; word-break: break-word; }
+.mm-form { margin-bottom: var(--cf-space-2); }

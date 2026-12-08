@@ -3,6 +3,8 @@
 import { useState, useEffect } from "react";
 import AppLayout from "../components/AppLayout";
 import { useAuth } from "../context/AuthContext";
+import { useActor } from "../hooks/useActor";
+import { notify } from "../services/activityService";
 import { listProjects } from "../services/projectService";
 import {
   createMilestone,
@@ -34,6 +36,7 @@ function statusLabel(value) {
 
 function Milestones() {
   const { user } = useAuth();
+  const actor = useActor();
 
   const [milestones, setMilestones] = useState([]);
   const [projects, setProjects] = useState([]);
@@ -119,8 +122,10 @@ function Milestones() {
     try {
       if (modalMode === "edit" && editingId) {
         await updateMilestone(editingId, form);
+        notify({ type: "milestone", title: "Milestone updated", description: form.name + (form.status ? " — " + form.status : ""), link: "/milestones", actor });
       } else {
         await createMilestone(form, user?.uid);
+        notify({ type: "milestone", title: "Milestone created", description: form.name, link: "/milestones", actor });
       }
       setModalMode(null);
       setEditingId(null);
@@ -148,6 +153,7 @@ function Milestones() {
     setDeleting(true);
     try {
       await deleteMilestone(deleteTarget.id);
+      notify({ type: "milestone", title: "Milestone deleted", description: deleteTarget.name, link: "/milestones", actor });
       setDeleteTarget(null);
       await loadAll();
     } catch (err) {

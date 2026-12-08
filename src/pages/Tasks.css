@@ -162,7 +162,7 @@
 }
 
 .tasks-cell-actions {
-  flex: 0 0 150px;
+  flex: 0 0 240px;
   display: flex;
   gap: var(--cf-space-2);
   justify-content: flex-end;
@@ -318,3 +318,7 @@
   .tasks-assignee-name { display: none; }
   .tasks-cell-assignee { flex: 0 0 62px; }
 }
+
+/* V2: Comms button + count */
+.tasks-comms-btn { display: inline-flex; align-items: center; gap: 6px; }
+.tasks-comms-count { min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--cf-accent); color: #0e1013; font-family: var(--cf-font-mono); font-size: 9px; font-weight: 700; line-height: 16px; text-align: center; }
