@@ -65,6 +65,11 @@ export function askQuestion(context, messages) {
   return call({ mode: "chat", context, messages });
 }
 
+// Business Assistant: same endpoint, same R50 cap, company-wide prompt.
+export function askAssistant(context, messages) {
+  return call({ mode: "assistant", context, messages });
+}
+
 // Finance app (admins): same endpoint, same R50 cap, finance prompt.
 export function askFinance(context, messages) {
   return call({ mode: "finance", context, messages });
