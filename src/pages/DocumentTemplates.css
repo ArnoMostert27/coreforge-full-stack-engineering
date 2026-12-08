@@ -1,0 +1,44 @@
+/* src/pages/DocumentTemplates.css */
+
+.dt-head { display: flex; align-items: center; justify-content: space-between; gap: var(--cf-space-3); margin-bottom: var(--cf-space-4); }
+.dt-head-actions { display: flex; gap: var(--cf-space-2); }
+
+.dt-btn { display: inline-flex; align-items: center; gap: 6px; border-radius: var(--cf-radius-sm); padding: 7px 12px; font-family: var(--cf-font-sans); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.6px; text-decoration: none; cursor: pointer; white-space: nowrap; }
+.dt-btn-primary { background: var(--cf-accent); color: #0e1013; border: 1px solid var(--cf-accent); }
+.dt-btn-primary:hover { background: var(--cf-accent-2); border-color: var(--cf-accent-2); }
+.dt-btn-ghost { background: transparent; color: var(--cf-text-muted); border: 1px solid var(--cf-border-2); }
+.dt-btn-ghost:hover { color: var(--cf-accent); border-color: var(--cf-accent); }
+
+.dt-intro { display: flex; gap: var(--cf-space-3); align-items: flex-start; background: var(--cf-surface); border: 1px solid var(--cf-border); border-left: 3px solid var(--cf-accent); border-radius: var(--cf-radius); padding: var(--cf-space-3) var(--cf-space-4); margin-bottom: var(--cf-space-4); font-size: 12.5px; line-height: 1.55; color: var(--cf-text-muted); }
+.dt-intro svg { flex-shrink: 0; margin-top: 2px; color: var(--cf-accent); }
+.dt-intro b { color: var(--cf-text); font-weight: 600; }
+.dt-version { display: block; margin-top: 4px; font-family: var(--cf-font-mono); font-size: 10.5px; color: var(--cf-text-dim); }
+
+.dt-filters { display: flex; gap: var(--cf-space-2); flex-wrap: wrap; margin-bottom: var(--cf-space-4); }
+.dt-filter { display: inline-flex; align-items: center; gap: 6px; background: transparent; border: 1px solid var(--cf-border-2); border-radius: var(--cf-radius-sm); color: var(--cf-text-muted); font-family: var(--cf-font-sans); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; padding: 5px 10px; cursor: pointer; }
+.dt-filter:hover, .dt-filter.is-active { color: var(--cf-accent); border-color: var(--cf-accent); }
+.dt-filter-count { font-family: var(--cf-font-mono); font-size: 10px; color: var(--cf-text-dim); }
+
+.dt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: var(--cf-space-4); }
+.dt-card { display: flex; flex-direction: column; background: var(--cf-surface); border: 1px solid var(--cf-border); border-radius: var(--cf-radius); overflow: hidden; }
+.dt-card:hover { border-color: var(--cf-border-2); }
+
+.dt-thumb { position: relative; display: block; height: 210px; overflow: hidden; background: var(--cf-inset); border-bottom: 1px solid var(--cf-border); }
+.dt-thumb img { width: 100%; display: block; object-fit: cover; object-position: top; transition: transform 200ms ease; }
+.dt-thumb:hover img { transform: scale(1.03); }
+.dt-thumb-hover { position: absolute; inset: auto 10px 10px auto; display: inline-flex; align-items: center; gap: 6px; background: rgba(14, 16, 19, 0.85); color: var(--cf-text); border: 1px solid var(--cf-border-2); border-radius: var(--cf-radius-sm); padding: 5px 9px; font-size: 11px; font-weight: 600; opacity: 0; transition: opacity 150ms; }
+.dt-thumb:hover .dt-thumb-hover { opacity: 1; }
+
+.dt-body { flex: 1; display: flex; flex-direction: column; padding: var(--cf-space-4); }
+.dt-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+.dt-code { font-family: var(--cf-font-mono); font-size: 11px; font-weight: 700; color: var(--cf-accent); }
+.dt-pages { font-family: var(--cf-font-mono); font-size: 10px; color: var(--cf-text-dim); }
+.dt-name { font-size: 15px; font-weight: 600; color: var(--cf-text); margin-bottom: 6px; }
+.dt-desc { font-size: 12.5px; line-height: 1.5; color: var(--cf-text-muted); margin-bottom: var(--cf-space-3); }
+.dt-use { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: var(--cf-space-4); }
+.dt-tag { font-size: 10.5px; color: var(--cf-text-muted); background: var(--cf-inset); border: 1px solid var(--cf-border); border-radius: 10px; padding: 2px 8px; }
+.dt-actions { margin-top: auto; display: flex; gap: var(--cf-space-2); flex-wrap: wrap; }
+
+@media (max-width: 700px) {
+  .dt-head { flex-direction: column; align-items: flex-start; }
+}

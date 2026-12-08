@@ -27,6 +27,7 @@ import {
   MessagesSquare,
   Lightbulb,
   ScrollText,
+  FileStack,
 } from "lucide-react";
 
 export const NAV_SECTIONS = [
@@ -71,6 +72,7 @@ export const NAV_SECTIONS = [
       { to: "/meetings", label: "Meetings", icon: CalendarClock, ready: true },
       { to: "/decisions", label: "Decisions", icon: Network, ready: true },
       { to: "/rules-of-engagement", label: "Rules & Engagement", icon: ScrollText, ready: true },
+      { to: "/document-templates", label: "Document Templates", icon: FileStack, ready: true },
     ],
   },
   {

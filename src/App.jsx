@@ -31,6 +31,7 @@ import Settings from "./pages/Settings";
 import Chat from "./pages/Chat";
 import RulesOfEngagement from "./pages/RulesOfEngagement";
 import Improvements from "./pages/Improvements";
+import DocumentTemplates from "./pages/DocumentTemplates";
 import { NAV_SECTIONS } from "./navigation";
 
 const IMPLEMENTED = {
@@ -56,6 +57,7 @@ const IMPLEMENTED = {
   "/chat": Chat,
   "/rules-of-engagement": RulesOfEngagement,
   "/improvements": Improvements,
+  "/document-templates": DocumentTemplates,
 };
 
 const comingSoonRoutes = NAV_SECTIONS.flatMap((group) =>
@@ -91,6 +93,7 @@ function App() {
         <Route path="/chat" element={<ProtectedRoute><Chat /></ProtectedRoute>} />
         <Route path="/rules-of-engagement" element={<ProtectedRoute><RulesOfEngagement /></ProtectedRoute>} />
         <Route path="/improvements" element={<ProtectedRoute><Improvements /></ProtectedRoute>} />
+        <Route path="/document-templates" element={<ProtectedRoute><DocumentTemplates /></ProtectedRoute>} />
 
         <Route path="/calendar" element={<ProtectedRoute><Calendar /></ProtectedRoute>} />
         <Route path="/search" element={<ProtectedRoute><Search /></ProtectedRoute>} />
