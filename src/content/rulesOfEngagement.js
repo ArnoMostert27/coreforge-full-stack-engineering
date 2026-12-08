@@ -1,6 +1,7 @@
 // src/content/rulesOfEngagement.js
 // Content for the static Rules & Engagement page.
-// Source: Core_Forge_Rules_and_Engagement.pdf, page 1 (rules) + guiding principle.
+// Source: Core_Forge_Rules_and_Engagement.pdf, page 1 (rules 01-05) + guiding principle.
+// Rule 06 (signed meeting minutes) added Dec 2026.
 //
 // This is the ONLY file to edit when the guidelines change.
 // Set pending: true to show a "draft" banner while a revision is in progress.
@@ -38,6 +39,11 @@ export const RULES_OF_ENGAGEMENT = {
       heading: "Structured and focused project work",
       intro:
         "Work should be organised into clear projects, priorities and delegated tasks. For example, when the team is working on marketing, the focus should remain on marketing activities. When the focus shifts to lead generation, the team should concentrate on lead-related work. Responsibilities and task ownership should be clearly assigned.",
+    },
+    {
+      heading: "Signed meeting minutes",
+      intro:
+        "All meeting minutes, whether a Word document or a PDF, must be signed by the person who wrote them. They must also be signed by a second person who has read through them and approves them.",
     },
   ],
   guidingPrinciple:
