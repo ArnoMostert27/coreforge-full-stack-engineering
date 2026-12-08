@@ -61,7 +61,13 @@ async function verifyUser(idToken) {
 async function readSpendUsd(idToken, month) {
   const r = await fetch(`${DOCS}/aiUsage/${month}`, { headers: { Authorization: `Bearer ${idToken}` } });
   if (r.status === 404) return 0;
-  if (!r.ok) throw new Error("usage-read-" + r.status);
+  if (!r.ok) {
+    let detail = "";
+    try { detail = (await r.json())?.error?.status || ""; } catch { /* not JSON */ }
+    const e = new Error("usage-read-" + r.status);
+    e.code = r.status + (detail ? " " + detail : "");
+    throw e;
+  }
   const j = await r.json();
   const f = (j.fields && j.fields.costUsd) || {};
   return Number(f.doubleValue ?? f.integerValue ?? 0);
@@ -181,7 +187,13 @@ export default async function handler(req, res) {
     spentUsd = await readSpendUsd(idToken, month);
   } catch (err) {
     console.error(err);
-    return res.status(500).json({ error: "Could not check this month's AI budget. Check the Firestore rules for aiUsage." });
+    const code = err.code || err.message;
+    const hint = String(code).startsWith("403")
+      ? "Firestore refused (403 PERMISSION_DENIED): publish the Firestore rules that include the aiUsage block."
+      : String(code).startsWith("401")
+        ? "Firestore didn't accept the sign-in (401): sign out, sign in again and retry."
+        : "Check the Firestore rules for aiUsage.";
+    return res.status(500).json({ error: `Could not check this month's AI budget (${code}). ${hint}` });
   }
   const system = systemPrompt(mode, context);
   const estInputTokens = Math.ceil((system.length + messages.reduce((n, m) => n + m.content.length, 0)) / 3);
