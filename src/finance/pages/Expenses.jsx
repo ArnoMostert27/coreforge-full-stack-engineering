@@ -19,7 +19,7 @@ const STATUS = { posted: ["Paid", "ok"], owed: ["Owed back", "warn"], reimbursed
 const ms = (v) => toDate(v)?.getTime() || 0;
 
 function Expenses() {
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState(() => new URLSearchParams(window.location.search).get("new") === "1");
   return (
     <FinanceLayout section="money" tab="expenses" title="Expenses" actions={<button className="fin-btn" onClick={() => setAdding(true)}><Plus size={14} /> Add expense</button>}>
       <ExpensesBody />

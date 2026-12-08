@@ -264,3 +264,48 @@ export function buildFinanceAiContext(data, entries) {
   };
   return JSON.stringify(ctx);
 }
+
+// ---------- dashboard helpers ----------
+
+// All unpaid invoices (sent, not cancelled/draft), overdue or not.
+export function outstandingInvoices(data) {
+  const today = startOfDay();
+  const clientById = Object.fromEntries(data.clients.map((c) => [c.id, c]));
+  return data.invoices
+    .filter((inv) => !["paid", "cancelled", "draft"].includes(inv.status))
+    .map((inv) => {
+      const due = toDate(inv.dueDate);
+      return {
+        ...inv, due, client: clientById[inv.clientId]?.companyName || "",
+        owing: outstanding(inv.total, amountPaidForInvoice(data.payments, inv.id)),
+        overdue: !!due && due < today,
+        daysOverdue: due ? Math.round((today - startOfDay(due)) / DAY) : 0,
+      };
+    })
+    .filter((i) => i.owing > 0)
+    .sort((a, b) => (a.due || 0) - (b.due || 0));
+}
+
+// Money expected from clients in the next N days: invoices coming due + active retainers.
+export function upcomingClientPayments(data, days = 30) {
+  const today = startOfDay();
+  const until = new Date(today.getTime() + (days + 1) * DAY);
+  const inv = outstandingInvoices(data)
+    .filter((i) => !i.overdue && i.due && i.due < until)
+    .map((i) => ({ id: "inv-" + i.id, kind: "invoice", name: `Invoice ${i.invoiceNumber || ""}`.trim(), party: i.client, amount: i.owing, due: i.due }));
+  const ret = data.recurring
+    .filter((r) => r.status === "active")
+    .map((r) => ({ id: "rec-" + r.id, kind: "retainer", name: r.name, party: r.party, amount: Number(r.amount) || 0, due: toDate(r.nextDue) }))
+    .filter((r) => r.due && r.due >= today && r.due < until);
+  return [...inv, ...ret].sort((a, b) => a.due - b.due);
+}
+
+// Entries for a period: "month" (with key), "year" (SA tax year containing key), "all".
+export function entriesForPeriod(entries, period, monthKey) {
+  if (period === "all") return entries;
+  if (period === "year") {
+    const [y, m] = monthKey.split("-").map(Number);
+    return inMonths(entries, taxYearMonths(taxYearStart(new Date(y, m - 1, 1))));
+  }
+  return inMonth(entries, monthKey);
+}

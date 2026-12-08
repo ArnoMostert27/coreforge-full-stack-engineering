@@ -74,9 +74,11 @@ function Invoices({ Layout = AppLayout }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const [modalMode, setModalMode] = useState(null);
+  // Finance dashboard "New invoice" links here with ?new=1 to open the form straight away.
+  const startNew = new URLSearchParams(window.location.search).get("new") === "1";
+  const [modalMode, setModalMode] = useState(startNew ? "create" : null);
   const [editingId, setEditingId] = useState(null);
-  const [form, setForm] = useState(EMPTY_FORM);
+  const [form, setForm] = useState(startNew ? { ...EMPTY_FORM, lineItems: [{ ...EMPTY_LINE }] } : EMPTY_FORM);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
 

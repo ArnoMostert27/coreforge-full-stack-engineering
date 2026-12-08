@@ -36,23 +36,20 @@ export function Spark({ values = [], color = "#ff7a1a", id }) {
   );
 }
 
-const TONE_COLOR = { in: "#3fd68f", out: "#ff5a5f", profit: "#ff7a1a", neutral: "#ffb52e" };
-
-export function Stat({ label, value, tone, sub, icon: Icon, spark, delta }) {
+// Summary card: coloured dot + label, big white number, a plain note, optional ▲/▼ chip.
+export function Stat({ label, value, tone, note, delta, sub, children }) {
   return (
     <div className={"fin-stat" + (tone ? " tone-" + tone : "")}>
-      <div className="fin-stat-head">
-        <span className="fin-stat-label">{label}</span>
-        {Icon && <span className="fin-stat-icon"><Icon size={18} strokeWidth={2} /></span>}
-      </div>
+      <span className="fin-stat-label"><i className="fin-dot" />{label}</span>
       <span className="fin-stat-value">{rand(value)}</span>
-      <div className="fin-stat-foot">
+      <span className="fin-stat-note">{note}</span>
+      {(delta || sub || children) && (
         <span className="fin-stat-sub">
           {delta && <span className={"fin-delta " + (delta.good ? "is-good" : "is-bad")}>{delta.up ? "▲" : "▼"} {delta.text}</span>}
           {sub}
+          {children}
         </span>
-        {spark && <Spark values={spark} color={TONE_COLOR[tone] || TONE_COLOR.neutral} id={label.replace(/\W/g, "")} />}
-      </div>
+      )}
     </div>
   );
 }

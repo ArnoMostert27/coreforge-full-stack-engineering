@@ -7,9 +7,9 @@ import { postTransaction, todayInput, monthKeyOfInput } from "../services/financ
 import { Modal, Field, AccountSelect, CategorySelect } from "./ui";
 import { useAction } from "./useAction";
 
-function TransactionForm({ onClose }) {
+function TransactionForm({ onClose, initialType = "out" }) {
   const { actor, data, lockedKeys, activeAccounts } = useFinance();
-  const [f, setF] = useState({ type: "out", day: todayInput(), amount: "", accountId: activeAccounts[0]?.id || "", toAccountId: "", categoryId: "", description: "", party: "", incomeProjectId: "" });
+  const [f, setF] = useState({ type: initialType, day: todayInput(), amount: "", accountId: activeAccounts[0]?.id || "", toAccountId: "", categoryId: "", description: "", party: "", incomeProjectId: "" });
   const { busy, error, run } = useAction();
   const set = (k) => (v) => setF((x) => ({ ...x, [k]: v && v.target ? v.target.value : v }));
   const locked = lockedKeys.has(monthKeyOfInput(f.day));
