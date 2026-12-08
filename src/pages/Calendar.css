@@ -111,3 +111,12 @@
 .cal-resp.resp-declined { color: var(--cf-error); }
 .cal-meeting-link { margin: var(--cf-space-3) 0 0; font-size: 12px; }
 .cal-detail-actions { margin-top: var(--cf-space-5); flex-wrap: wrap; }
+
+/* "Your answer" panel in the entry popup */
+.cal-answer { margin-top: var(--cf-space-4); display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--cf-border-2); background: rgba(255, 255, 255, 0.03); font-size: 13px; color: var(--cf-text-muted); }
+.cal-answer.is-needed { border-color: rgba(255, 106, 0, 0.55); background: linear-gradient(135deg, rgba(255, 106, 0, 0.14), rgba(255, 106, 0, 0.03)); color: var(--cf-text); font-weight: 600; }
+.cal-answer b { text-transform: capitalize; }
+.cal-answer b.resp-accepted { color: var(--cf-ok); }
+.cal-answer b.resp-declined { color: var(--cf-error); }
+.cal-answer-btns { display: inline-flex; gap: 8px; flex-wrap: wrap; }
+.cal-answer-btns button { height: 34px; padding: 0 14px; font-size: 13px; }

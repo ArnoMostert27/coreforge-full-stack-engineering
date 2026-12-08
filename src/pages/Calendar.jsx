@@ -555,6 +555,18 @@ function Calendar() {
         </div>
       )}
 
+      {!detail && entryParam && !loading && (
+        <div className="modal-overlay" onClick={closeDetail}>
+          <div className="modal-panel cal-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-title">Entry not found</div>
+            <div className="cal-answer">
+              <span>This calendar entry was deleted, or it isn't shared with you. You're signed in as {actor.email}.</span>
+            </div>
+            <div className="modal-actions"><button className="modal-btn-secondary" onClick={closeDetail}>Close</button></div>
+          </div>
+        </div>
+      )}
+
       {detail && (
         <div className="modal-overlay" onClick={closeDetail}>
           <div className="modal-panel cal-modal" onClick={(e) => e.stopPropagation()}>
@@ -568,6 +580,39 @@ function Calendar() {
             {detail.seriesId && <div className="cal-detail-owner">Repeats: {repeatLabel(detail.repeat).toLowerCase()} · {detail.seriesIndex} of {detail.seriesTotal}</div>}
             <div className="cal-detail-owner">Created by {detail.ownerName}</div>
             {detail.notes && <div className="cal-detail-notes">{detail.notes}</div>}
+
+            {detail.scope === "coreforge" && detail.status !== "cancelled" && (
+              <div className={"cal-answer" + (!isOwner && detailResponse === "pending" ? " is-needed" : "")}>
+                {isOwner ? (
+                  <span>
+                    You organised this.{" "}
+                    {(detail.attendees || []).filter((a) => a.response === "pending" && a.email !== detail.ownerEmail).length
+                      ? "Waiting on " + (detail.attendees || []).filter((a) => a.response === "pending" && a.email !== detail.ownerEmail).map((a) => a.name).join(", ") + " to respond."
+                      : "Everyone has responded."}
+                  </span>
+                ) : detailResponse ? (
+                  <>
+                    <span>
+                      {detailResponse === "pending" ? "Can you make it?" : "Your answer: "}
+                      {detailResponse !== "pending" && <b className={"resp-" + detailResponse}>{detailResponse}</b>}
+                    </span>
+                    <span className="cal-answer-btns">
+                      {detailResponse !== "declined" && (
+                        <button className="cal-decline" onClick={() => runAction(() => respondToEntry(detail.id, "declined", actor))} disabled={busy}><X size={14} strokeWidth={2.5} /> Decline</button>
+                      )}
+                      {detailResponse !== "accepted" && (
+                        <button className="cal-accept" onClick={() => runAction(() => respondToEntry(detail.id, "accepted", actor))} disabled={busy}><Check size={14} strokeWidth={2.5} /> Accept</button>
+                      )}
+                      {detail.seriesId && (
+                        <button className="cal-accept" onClick={() => runAction(() => respondToSeries(detail.seriesId, "accepted", actor))} disabled={busy}><Check size={14} strokeWidth={2.5} /> Accept whole series</button>
+                      )}
+                    </span>
+                  </>
+                ) : (
+                  <span>You're not on this invite. You're signed in as {actor.email}, so there's nothing for you to answer.</span>
+                )}
+              </div>
+            )}
 
             {detail.scope === "coreforge" && (
               <div className="cal-detail-people">
@@ -597,15 +642,6 @@ function Calendar() {
               )}
               {isOwner && (detail.scope === "personal" || detail.status === "cancelled") && (
                 <button className="modal-btn-danger" onClick={() => runAction(async () => { await deleteEntry(detail); setDetailId(null); if (entryParam) setSearchParams({}, { replace: true }); })} disabled={busy}>Delete</button>
-              )}
-              {!isOwner && detailResponse && detail.status !== "cancelled" && detailResponse !== "declined" && (
-                <button className="modal-btn-danger" onClick={() => runAction(() => respondToEntry(detail.id, "declined", actor))} disabled={busy}>Decline</button>
-              )}
-              {!isOwner && detailResponse && detail.status !== "cancelled" && detailResponse !== "accepted" && (
-                <button className="modal-btn-primary" onClick={() => runAction(() => respondToEntry(detail.id, "accepted", actor))} disabled={busy}>Accept</button>
-              )}
-              {!isOwner && detail.seriesId && detail.status !== "cancelled" && (
-                <button className="modal-btn-primary" onClick={() => runAction(() => respondToSeries(detail.seriesId, "accepted", actor))} disabled={busy}>Accept whole series</button>
               )}
             </div>
           </div>

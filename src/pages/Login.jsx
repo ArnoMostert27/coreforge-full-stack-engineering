@@ -1,7 +1,7 @@
 // src/pages/Login.jsx
 
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { signInWithEmailAndPassword } from "firebase/auth";
 import { auth } from "../firebase";
 import logo from "../assets/coreforge-logo-finance.png";
@@ -9,6 +9,9 @@ import "./Login.css";
 
 function Login() {
   const navigate = useNavigate();
+  const location = useLocation();
+  // Came from an email or notification link? Go back there after signing in.
+  const from = location.state?.from && location.state.from.startsWith("/") ? location.state.from : "/briefing";
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -27,7 +30,7 @@ function Login() {
 
     try {
       await signInWithEmailAndPassword(auth, email, password);
-      navigate("/briefing");
+      navigate(from, { replace: true });
     } catch (err) {
       setError(mapAuthError(err.code));
     } finally {
