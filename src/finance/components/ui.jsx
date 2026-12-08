@@ -13,12 +13,46 @@ export function Money({ value, tone, sign }) {
   return <span className={"fin-money" + (t ? " tone-" + t : "")}>{rand(value, { sign })}</span>;
 }
 
-export function Stat({ label, value, tone, sub }) {
+// Small area sparkline for the stat cards (decorative).
+export function Spark({ values = [], color = "#ff7a1a", id }) {
+  const v = values.length > 1 ? values : [0, 0];
+  const max = Math.max(...v), min = Math.min(...v);
+  const span = max - min || 1;
+  const W = 120, H = 44;
+  const pts = v.map((y, i) => [(i / (v.length - 1)) * W, H - 4 - ((y - min) / span) * (H - 10)]);
+  const line = pts.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" ");
+  const gid = "sp-" + id;
+  return (
+    <svg className="fin-spark" width={W} height={H} viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
+      <defs>
+        <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor={color} stopOpacity="0.35" />
+          <stop offset="1" stopColor={color} stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <path d={`${line} L${W} ${H} L0 ${H}Z`} fill={`url(#${gid})`} />
+      <path d={line} fill="none" stroke={color} strokeWidth="2" strokeLinejoin="round" style={{ filter: `drop-shadow(0 0 4px ${color})` }} />
+    </svg>
+  );
+}
+
+const TONE_COLOR = { in: "#3fd68f", out: "#ff5a5f", profit: "#ff7a1a", neutral: "#ffb52e" };
+
+export function Stat({ label, value, tone, sub, icon: Icon, spark, delta }) {
   return (
     <div className={"fin-stat" + (tone ? " tone-" + tone : "")}>
-      <span className="fin-stat-label">{label}</span>
+      <div className="fin-stat-head">
+        <span className="fin-stat-label">{label}</span>
+        {Icon && <span className="fin-stat-icon"><Icon size={18} strokeWidth={2} /></span>}
+      </div>
       <span className="fin-stat-value">{rand(value)}</span>
-      {sub && <span className="fin-stat-sub">{sub}</span>}
+      <div className="fin-stat-foot">
+        <span className="fin-stat-sub">
+          {delta && <span className={"fin-delta " + (delta.good ? "is-good" : "is-bad")}>{delta.up ? "▲" : "▼"} {delta.text}</span>}
+          {sub}
+        </span>
+        {spark && <Spark values={spark} color={TONE_COLOR[tone] || TONE_COLOR.neutral} id={label.replace(/\W/g, "")} />}
+      </div>
     </div>
   );
 }

@@ -1,46 +1,57 @@
 // src/finance/layout/FinanceLayout.jsx
-// The Finance app's own shell: its own sidebar, a "Back to CoreForge" button,
-// tabs for the current section, and the slide-out Finance AI panel.
+// The Finance app's own shell: logo sidebar (6 sections), big title header with
+// month picker / New Transaction / admin badge, section tabs, brand footer,
+// and the slide-out Finance AI panel. Glass-on-ember look (styles/finance.css).
 
 import { useState } from "react";
 import { NavLink, Link, useNavigate } from "react-router-dom";
-import { ArrowLeft, Settings, Sparkles, Plus, X } from "lucide-react";
+import { ArrowLeft, ChevronsLeft, ChevronsRight, Sparkles, Plus, X, ShieldCheck } from "lucide-react";
 import { SECTIONS } from "./sections";
 import { useFinance } from "../context/useFinance";
 import TransactionForm from "../components/TransactionForm";
 import FinanceAi from "../components/FinanceAi";
+import logo from "../../assets/coreforge-logo-finance.png";
 import "../styles/finance.css";
 
+function initials(name) {
+  return String(name || "?").split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((p) => p[0].toUpperCase()).join("");
+}
 
 function FinanceLayout({ section = "dashboard", tab, title, actions, children }) {
   const navigate = useNavigate();
   const fin = useFinance();
   const [newTx, setNewTx] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  const actor = fin?.actor || {};
   const current = SECTIONS.find((s) => s.key === section);
   const main = SECTIONS.filter((s) => s.key !== "settings");
   const settings = SECTIONS.find((s) => s.key === "settings");
 
   return (
-    <div className={"fin-shell" + (aiOpen ? " ai-open" : "")}>
-      <aside className="fin-rail">
-        <Link to="/finance" className="fin-brand">
-          <span className="fin-brand-mark">CF</span>
-          <span className="fin-brand-text">
-            <span className="fin-brand-name">CoreForge</span>
-            <span className="fin-brand-app">Finance</span>
-          </span>
-        </Link>
+    <div className={"fin-shell" + (aiOpen ? " ai-open" : "") + (collapsed ? " is-collapsed" : "")}>
+      <div className="fin-backdrop" aria-hidden="true" />
 
-        <button className="fin-back" onClick={() => navigate("/briefing")}>
-          <ArrowLeft size={15} strokeWidth={2} /> Back to CoreForge
+      <aside className="fin-rail">
+        <div className="fin-brand">
+          <button className="fin-collapse" onClick={() => setCollapsed((c) => !c)} aria-label={collapsed ? "Expand menu" : "Collapse menu"}>
+            {collapsed ? <ChevronsRight size={16} /> : <ChevronsLeft size={16} />}
+          </button>
+          <Link to="/finance" className="fin-logo-link" aria-label="Finance dashboard">
+            <img src={logo} alt="Core Forge — We build. You grow." className="fin-logo" />
+          </Link>
+        </div>
+
+        <button className="fin-back" onClick={() => navigate("/briefing")} title="Back to CoreForge">
+          <ArrowLeft size={16} strokeWidth={2} /> <span>Back to CoreForge</span>
         </button>
 
-        <nav className="fin-nav">
+        <nav className="fin-nav" aria-label="Finance">
+          <div className="fin-nav-label">Finance</div>
           {main.map((s) => {
             const Icon = s.icon;
             return (
-              <NavLink key={s.key} to={s.to} end={s.key === "dashboard"} className={() => "fin-nav-item" + (s.key === section ? " is-active" : "")}>
+              <NavLink key={s.key} to={s.to} end={s.key === "dashboard"} title={s.label} className={() => "fin-nav-item" + (s.key === section ? " is-active" : "")}>
                 <Icon size={17} strokeWidth={1.8} /> <span>{s.label}</span>
               </NavLink>
             );
@@ -48,26 +59,31 @@ function FinanceLayout({ section = "dashboard", tab, title, actions, children })
         </nav>
 
         <div className="fin-rail-foot">
-          <NavLink to={settings.to} className={() => "fin-nav-item" + (section === "settings" ? " is-active" : "")}>
-            <Settings size={17} strokeWidth={1.8} /> <span>Settings</span>
+          <NavLink to={settings.to} title="Settings" className={() => "fin-nav-item" + (section === "settings" ? " is-active" : "")}>
+            <settings.icon size={17} strokeWidth={1.8} /> <span>Settings</span>
           </NavLink>
-          <div className="fin-version">Admins only · Finance v1.0</div>
+          <span className="fin-online"><i /> <span>System Online</span></span>
         </div>
       </aside>
 
       <div className="fin-main">
         <header className="fin-top">
-          <div>
-            <h1 className="fin-title">{title || current?.label}</h1>
+          <div className="fin-top-titles">
+            <h1 className="fin-title">{title || current?.label || "Finance"}</h1>
+            <div className="fin-subtitle">{current?.subtitle}</div>
           </div>
           <div className="fin-top-actions">
             {actions}
-            <button className="fin-btn ghost" onClick={() => setAiOpen((o) => !o)} title="Ask Finance AI">
-              <Sparkles size={14} strokeWidth={2} /> Ask AI
+            <button className="fin-btn glass" onClick={() => setAiOpen((o) => !o)} title="Ask Finance AI">
+              <Sparkles size={15} strokeWidth={2} /> Ask AI
             </button>
             <button className="fin-btn primary" onClick={() => setNewTx(true)} disabled={!fin?.data}>
-              <Plus size={14} strokeWidth={2.2} /> New transaction
+              <Plus size={15} strokeWidth={2.4} /> New Transaction
             </button>
+            <span className="fin-admin" title={actor.email}>
+              <span className="fin-admin-avatar">{initials(actor.name || actor.email)}</span>
+              <span className="fin-admin-role">{(actor.role || "admin").toUpperCase()}</span>
+            </span>
           </div>
         </header>
 
@@ -84,6 +100,12 @@ function FinanceLayout({ section = "dashboard", tab, title, actions, children })
           {fin?.error && <div className="fin-status is-error">{fin.error}</div>}
           {fin?.data && children}
         </main>
+
+        <footer className="fin-footer">
+          <span><b className="fin-footer-brand">CORE <em>FORGE</em></b> <span className="fin-footer-sep">|</span> Finance v1.0.0</span>
+          <span className="fin-footer-tag">Engineering Performance. Forging Digital Futures.</span>
+          <span className="fin-footer-secure"><ShieldCheck size={13} /> Secure • Confidential</span>
+        </footer>
       </div>
 
       {aiOpen && (

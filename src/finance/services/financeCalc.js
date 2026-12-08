@@ -196,24 +196,24 @@ export function attention(data, entries) {
   const items = [];
   upcoming(data, 7).forEach((u) => {
     items.push({
-      rank: u.overdue ? 0 : 2, tone: u.overdue ? "bad" : "warn",
+      kind: "due", rank: u.overdue ? 0 : 2, tone: u.overdue ? "bad" : "warn",
       title: `${u.name} ${u.kind === "out" ? "payment" : "income"} ${u.overdue ? "is overdue" : u.daysLeft === 0 ? "is due today" : `due in ${u.daysLeft} ${u.daysLeft === 1 ? "day" : "days"}`}`,
       detail: fmt(u.amount), link: u.kind === "out" ? "/finance/recurring/subscriptions" : "/finance/recurring/income", action: u.kind === "out" ? "Pay" : "Receive",
     });
   });
   budgetStatus(data, entries, monthKeyOf(new Date())).filter((b) => b.level === "warn" || b.level === "over").forEach((b) => {
-    items.push({ rank: b.level === "over" ? 1 : 3, tone: b.level === "over" ? "bad" : "warn", title: `${b.category.name} budget at ${b.pct}%`, detail: `${fmt(b.spent)} of ${fmt(b.budget)}`, link: "/finance/planning/budgets", action: "View" });
+    items.push({ kind: "budget", pct: b.pct, rank: b.level === "over" ? 1 : 3, tone: b.level === "over" ? "bad" : "warn", title: `${b.category.name} budget at ${b.pct}%`, detail: `${fmt(b.spent)} of ${fmt(b.budget)}`, link: "/finance/planning/budgets", action: "View" });
   });
   overdueInvoices(data).forEach((i) => {
-    items.push({ rank: 1, tone: "bad", title: `Invoice ${i.invoiceNumber || ""} overdue ${i.daysOverdue} days`, detail: `${fmt(i.owing)}${i.client ? " · " + i.client : ""}`, link: "/finance/money/invoices", action: "Open" });
+    items.push({ kind: "invoice", rank: 1, tone: "bad", title: `Invoice ${i.invoiceNumber || ""} overdue ${i.daysOverdue} days`, detail: `${fmt(i.owing)}${i.client ? " · " + i.client : ""}`, link: "/finance/money/invoices", action: "Open" });
   });
   const owedPeople = {};
   data.reimbursements.filter((r) => r.status === "owed").forEach((r) => { owedPeople[r.personName] = (owedPeople[r.personName] || 0) + Number(r.amount); });
-  Object.entries(owedPeople).forEach(([name, amt]) => items.push({ rank: 4, tone: "warn", title: `${fmt(amt)} owed back to ${name}`, detail: "Reimbursement", link: "/finance/owed/reimbursements", action: "Pay back" }));
-  data.commissions.filter((c) => c.status === "owed").forEach((c) => items.push({ rank: 4, tone: "warn", title: `Commission owed to ${c.clientName}`, detail: fmt(c.amount), link: "/finance/owed/commissions", action: "Pay" }));
+  Object.entries(owedPeople).forEach(([name, amt]) => items.push({ kind: "person", who: name, rank: 4, tone: "warn", title: `${fmt(amt)} owed back to ${name}`, detail: "Reimbursement", link: "/finance/owed/reimbursements", action: "Pay back" }));
+  data.commissions.filter((c) => c.status === "owed").forEach((c) => items.push({ kind: "commission", rank: 4, tone: "warn", title: `Commission owed to ${c.clientName}`, detail: fmt(c.amount), link: "/finance/owed/commissions", action: "Pay" }));
   data.assets.filter((a) => a.status === "active").forEach((a) => {
     const w = warrantyState(a);
-    if (w.level === "soon") items.push({ rank: 5, tone: "warn", title: `${a.name} warranty ends in ${w.days} days`, detail: a.holderName ? `With ${a.holderName}` : "", link: "/finance/planning/assets", action: "View" });
+    if (w.level === "soon") items.push({ kind: "warranty", rank: 5, tone: "warn", title: `${a.name} warranty ends in ${w.days} days`, detail: a.holderName ? `With ${a.holderName}` : "", link: "/finance/planning/assets", action: "View" });
   });
   return items.sort((a, b) => a.rank - b.rank);
 }
