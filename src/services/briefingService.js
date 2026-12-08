@@ -18,6 +18,7 @@ import { listAllComms, threadState } from "./taskCommService";
 import { teamDirectory, emailKey, nameForEmail } from "../utils/people";
 import { toDate } from "../utils/dates";
 import { amountPaidForInvoice, outstanding } from "../utils/payment";
+import { cached } from "../utils/readCache";
 
 const DAY = 24 * 60 * 60 * 1000;
 const RECENT_COMMS_DAYS = 3;
@@ -50,11 +51,11 @@ export async function loadBriefing(actor) {
   const canSeeFinance = actor.role === "admin";
 
   const [tasks, projects, users, meetings, myEntries, companyEntries, ideas, comms, invoices, payments, clients, finSubs, finIncome] = await Promise.all([
-    safe(listTasks()), safe(listProjects()), safe(listUsers()), safe(listMeetings()),
-    safe(listMyEntries(me)), safe(listCompanyEntries()), safe(listIdeas()), safe(listAllComms()),
-    canSeeFinance ? safe(listInvoices()) : Promise.resolve([]),
-    canSeeFinance ? safe(listPayments()) : Promise.resolve([]),
-    canSeeFinance ? safe(listClients()) : Promise.resolve([]),
+    safe(cached("tasks", listTasks)), safe(cached("projects", listProjects)), safe(cached("users", listUsers)), safe(cached("meetings", listMeetings)),
+    safe(listMyEntries(me)), safe(cached("companyentries", listCompanyEntries)), safe(cached("ideas", listIdeas)), safe(cached("allcomms", listAllComms)),
+    canSeeFinance ? safe(cached("invoices", listInvoices)) : Promise.resolve([]),
+    canSeeFinance ? safe(cached("payments", listPayments)) : Promise.resolve([]),
+    canSeeFinance ? safe(cached("clients", listClients)) : Promise.resolve([]),
     canSeeFinance ? safe(getDocs(collection(db, "finSubscriptions")).then((q) => q.docs.map((d) => ({ id: d.id, kind: "out", ...d.data() })))) : Promise.resolve([]),
     canSeeFinance ? safe(getDocs(collection(db, "finRecurringIncome")).then((q) => q.docs.map((d) => ({ id: d.id, kind: "in", ...d.data() })))) : Promise.resolve([]),
   ]);

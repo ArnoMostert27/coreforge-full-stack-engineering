@@ -6,10 +6,10 @@
 //   • unread counts on Chat and Notifications in the sidebar
 //   • pop-up toasts (bottom-right) for every new message / activity
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { signOut } from "firebase/auth";
-import { PanelLeftClose, PanelLeftOpen, LogOut, Search, Bell, Calendar, X, MessagesSquare, Sparkles } from "lucide-react";
+import { PanelLeftClose, PanelLeftOpen, LogOut, Search, Bell, Calendar, X, MessagesSquare, Sparkles, Download } from "lucide-react";
 import { auth } from "../firebase";
 import { useAuth } from "../context/AuthContext";
 import { useNotifications } from "../context/NotificationContext";
@@ -17,6 +17,7 @@ import { NAV_SECTIONS } from "../navigation";
 import { visibleForRole } from "../permissions";
 import { initials } from "../utils/people";
 import AiPanel from "./AiPanel";
+import QuotaBanner from "./QuotaBanner";
 import logo from "../assets/coreforge-logo-finance.png";
 import mark from "../assets/coreforge-mark.png";
 import "./AppLayout.css";
@@ -45,6 +46,23 @@ function AppLayout({ children }) {
   const notifications = useNotifications();
   const [collapsed, setCollapsed] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
+
+  // "Install app" (PWA): the browser tells us when CoreForge can be installed.
+  const [installEvent, setInstallEvent] = useState(() => window.__cfInstall || null);
+  useEffect(() => {
+    const onPrompt = (e) => { e.preventDefault(); window.__cfInstall = e; setInstallEvent(e); };
+    const onInstalled = () => { window.__cfInstall = null; setInstallEvent(null); };
+    window.addEventListener("beforeinstallprompt", onPrompt);
+    window.addEventListener("appinstalled", onInstalled);
+    return () => { window.removeEventListener("beforeinstallprompt", onPrompt); window.removeEventListener("appinstalled", onInstalled); };
+  }, []);
+  async function installApp() {
+    if (!installEvent) return;
+    installEvent.prompt();
+    await installEvent.userChoice.catch(() => null);
+    window.__cfInstall = null;
+    setInstallEvent(null);
+  }
 
   const unreadActivity = notifications?.unreadActivity || 0;
   const chatUnread = notifications?.chatUnread || 0;
@@ -126,6 +144,9 @@ function AppLayout({ children }) {
           <div className="shell-topbar-title">CoreForge</div>
 
           <div className="shell-topbar-user">
+            {installEvent && (
+              <button className="shell-icon-btn" title="Install CoreForge as an app" onClick={installApp}><Download size={16} strokeWidth={1.75} /></button>
+            )}
             <button className={"shell-ai-btn" + (aiOpen ? " is-open" : "")} onClick={() => setAiOpen((o) => !o)} title="Ask AI about anything in CoreForge">
               <Sparkles size={15} strokeWidth={2} /> Ask AI
             </button>
@@ -159,6 +180,7 @@ function AppLayout({ children }) {
           </div>
         </header>
 
+        <QuotaBanner />
         <main className="shell-content">{children}</main>
       </div>
 

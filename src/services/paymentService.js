@@ -72,12 +72,35 @@ export async function createPayment(data, recordedBy) {
   return docRef.id;
 }
 
-export async function deletePayment(id) {
+// Payments count as income in the Finance app, so:
+//   • a payment in a closed (locked) month can't be deleted
+//   • every delete is written to the Finance audit trail
+export async function deletePayment(id, actor) {
   // Read the payment first so we know which invoice to recalc.
   const ref = doc(db, "payments", id);
   const snap = await getDoc(ref);
-  const invoiceId = snap.exists() ? snap.data().invoiceId : null;
+  if (!snap.exists()) return;
+  const p = snap.data();
+  const when = p.paymentDate?.toDate ? p.paymentDate.toDate() : null;
+  if (when) {
+    const key = `${when.getFullYear()}-${String(when.getMonth() + 1).padStart(2, "0")}`;
+    const lock = await getDoc(doc(db, "finLocks", key));
+    if (lock.exists()) {
+      const err = new Error(`${key} is closed in Finance, so this payment can't be deleted. Record a correcting entry in the current month instead.`);
+      err.code = "month-closed";
+      throw err;
+    }
+  }
 
   await deleteDoc(ref);
-  await recalcInvoice(invoiceId);
+  await recalcInvoice(p.invoiceId || null);
+  try {
+    await addDoc(collection(db, "finAudit"), {
+      action: "delete", entity: "payment", entityId: id,
+      summary: `Deleted invoice payment of R${Number(p.amount || 0).toFixed(2)}${p.reference ? " (" + p.reference + ")" : ""}`,
+      byEmail: actor?.email || "", byName: actor?.name || actor?.email || "", at: serverTimestamp(),
+    });
+  } catch (e) {
+    console.error("Audit log for payment delete failed:", e);
+  }
 }

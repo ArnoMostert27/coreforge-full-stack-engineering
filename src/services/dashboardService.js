@@ -7,6 +7,7 @@ import { listTasks } from "./taskService";
 import { listMilestones } from "./milestoneService";
 import { listUsers } from "./userService";
 import { toDate } from "../utils/dates";
+import { cached } from "../utils/readCache";
 
 function startOfToday() {
   const d = new Date();
@@ -16,10 +17,10 @@ function startOfToday() {
 
 export async function loadDashboard() {
   const [projects, tasks, milestones, users] = await Promise.all([
-    listProjects(),
-    listTasks(),
-    listMilestones(),
-    listUsers(),
+    cached("projects", listProjects),
+    cached("tasks", listTasks),
+    cached("milestones", listMilestones),
+    cached("users", listUsers),
   ]);
 
   const today = startOfToday();

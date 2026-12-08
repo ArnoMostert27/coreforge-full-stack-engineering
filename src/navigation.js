@@ -27,6 +27,9 @@ import {
   Lightbulb,
   ScrollText,
   FileStack,
+  Gauge,
+  CalendarCheck,
+  BadgeDollarSign,
 } from "lucide-react";
 
 export const NAV_SECTIONS = [
@@ -45,6 +48,7 @@ export const NAV_SECTIONS = [
       { to: "/tasks", label: "Tasks", icon: ListChecks, ready: true },
       { to: "/kanban", label: "Kanban", icon: Columns3, ready: true },
       { to: "/milestones", label: "Milestones", icon: Flag, ready: true },
+      { to: "/workload", label: "Team Workload", icon: Gauge, ready: true },
     ],
   },
   {
@@ -53,6 +57,8 @@ export const NAV_SECTIONS = [
       { to: "/clients", label: "Clients", icon: Building2, ready: true },
       { to: "/contracts", label: "Contracts", icon: FileText, ready: true },
       { to: "/finance", label: "Finance", icon: Landmark, ready: true },
+      { to: "/rates", label: "Rates", icon: BadgeDollarSign, ready: true },
+      { to: "/review", label: "Monthly Review", icon: CalendarCheck, ready: true },
       { to: "/improvements", label: "Improvements & Innovation", icon: Lightbulb, ready: true },
     ],
   },

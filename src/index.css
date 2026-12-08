@@ -112,3 +112,10 @@ select option, select optgroup { background: #15181d; color: var(--cf-text); }
 
 /* The background sits behind everything in the shell (the shell isolates its own stacking). */
 .shell { isolation: isolate; }
+
+/* Firebase daily-limit banner (QuotaBanner) */
+.cf-quota { display: flex; align-items: center; gap: 10px; margin: 14px 32px 0; padding: 12px 14px; border-radius: 12px; font-size: 13px; color: #ffe2c4;
+  background: linear-gradient(135deg, rgba(255, 122, 26, 0.18), rgba(240, 68, 0, 0.08)); border: 1px solid rgba(255, 140, 60, 0.45); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+.cf-quota svg { color: #ffb52e; flex-shrink: 0; }
+.cf-quota span { flex: 1; }
+.cf-quota button { background: transparent; border: 0; color: #ffe2c4; cursor: pointer; display: inline-flex; padding: 4px; border-radius: 6px; }

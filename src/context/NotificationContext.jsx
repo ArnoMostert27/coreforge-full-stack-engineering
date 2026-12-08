@@ -115,15 +115,21 @@ export function NotificationProvider({ children }) {
       setTimeout(() => dismissToast(toast.id), TOAST_MS);
       if (soundRef.current) playChime();
       if (document.hidden && desktopSupported() && Notification.permission === "granted") {
-        try {
-          const n = new Notification(toast.title, { body: toast.body, tag: toast.id });
-          n.onclick = () => {
-            window.focus();
-            window.location.assign(toast.link);
-          };
-        } catch {
-          /* some browsers block constructor-based notifications */
-        }
+        // Installed app / Android: notifications must go through the service worker.
+        const viaWorker = navigator.serviceWorker?.controller
+          ? navigator.serviceWorker.ready.then((reg) => reg.showNotification(toast.title, { body: toast.body, tag: toast.id, icon: "/icon-192.png", badge: "/icon-192.png", data: { link: toast.link } }))
+          : Promise.reject(new Error("no service worker"));
+        viaWorker.catch(() => {
+          try {
+            const n = new Notification(toast.title, { body: toast.body, tag: toast.id, icon: "/icon-192.png" });
+            n.onclick = () => {
+              window.focus();
+              window.location.assign(toast.link);
+            };
+          } catch {
+            /* some browsers block constructor-based notifications */
+          }
+        });
       }
     },
     [dismissToast]
@@ -220,7 +226,8 @@ export function NotificationProvider({ children }) {
             });
           });
         },
-        () => {}
+        () => {},
+        CHAT_WINDOW
       )
     );
     return () => unsubs.forEach((u) => u());

@@ -27,7 +27,7 @@ import { db } from "../firebase";
 import { emailKey } from "../utils/people";
 
 const channelsRef = collection(db, "chatChannels");
-const MESSAGE_WINDOW = 300;
+const MESSAGE_WINDOW = 150;
 
 export const DEFAULT_CHANNELS = [
   { name: "general", description: "Company-wide conversation" },
@@ -76,11 +76,13 @@ export function subscribeChannels(cb, onError) {
   );
 }
 
-export function subscribeMessages(channelId, cb, onError) {
+// windowSize: how many recent messages to keep live. The chat page uses the
+// full window; background unread counting only needs a few (saves Firestore reads).
+export function subscribeMessages(channelId, cb, onError, windowSize = MESSAGE_WINDOW) {
   const q = query(
     collection(db, "chatChannels", channelId, "messages"),
     orderBy("createdAt"),
-    limitToLast(MESSAGE_WINDOW)
+    limitToLast(windowSize)
   );
   return onSnapshot(
     q,

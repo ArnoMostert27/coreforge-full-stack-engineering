@@ -1,0 +1,45 @@
+/* src/pages/Workload.css */
+
+.wl-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: var(--cf-space-5); }
+.wl-title { font-size: 26px; font-weight: 800; margin: 0; }
+.wl-lead { font-size: 13px; color: var(--cf-text-muted); margin: 6px 0 0; }
+.wl-btn { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: var(--cf-radius-sm); border: 1px solid var(--cf-border-2); background: rgba(255, 255, 255, 0.04); color: var(--cf-text); font: 600 12px var(--cf-font-sans); cursor: pointer; }
+.wl-btn:hover:not(:disabled) { border-color: rgba(255, 106, 0, 0.5); color: var(--cf-accent-2); }
+.wl-status { color: var(--cf-text-dim); font-size: 13px; }
+.wl-status.is-error { color: var(--cf-error); }
+
+.wl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: var(--cf-space-4); }
+.wl-card { background: var(--cf-surface); border: 1px solid var(--cf-border); border-radius: var(--cf-radius); padding: var(--cf-space-4) var(--cf-space-5); display: flex; flex-direction: column; gap: 12px;
+  backdrop-filter: var(--cf-glass-blur); -webkit-backdrop-filter: var(--cf-glass-blur); box-shadow: var(--cf-glass-shadow); }
+.wl-card-top { display: flex; align-items: center; gap: 12px; }
+.wl-avatar { width: 40px; height: 40px; border-radius: 50%; background: rgba(255, 255, 255, 0.06); border: 1px solid var(--cf-border-2); display: inline-flex; align-items: center; justify-content: center; font: 700 13px var(--cf-font-display); }
+.wl-name { flex: 1; display: flex; flex-direction: column; font-weight: 700; font-size: 15px; }
+.wl-role { font-family: var(--cf-font-mono); font-size: 10px; text-transform: uppercase; letter-spacing: 1.2px; color: var(--cf-text-dim); font-weight: 400; }
+.wl-level { font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 999px; border: 1px solid; }
+.wl-level.tone-bad { color: var(--cf-error); border-color: rgba(255, 90, 95, 0.5); background: rgba(255, 90, 95, 0.08); }
+.wl-level.tone-warn { color: var(--cf-warn); border-color: rgba(255, 181, 46, 0.5); background: rgba(255, 181, 46, 0.08); }
+.wl-level.tone-ok { color: var(--cf-ok); border-color: rgba(63, 214, 143, 0.45); background: rgba(63, 214, 143, 0.08); }
+.wl-level.tone-dim { color: var(--cf-text-muted); border-color: var(--cf-border-2); }
+.wl-meter { height: 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.06); overflow: hidden; }
+.wl-meter i { display: block; height: 100%; border-radius: 999px; }
+.wl-meter i.tone-bad { background: var(--cf-error); }
+.wl-meter i.tone-warn { background: linear-gradient(90deg, #ffb52e, #ff6a00); }
+.wl-meter i.tone-ok { background: var(--cf-ok); }
+.wl-meter i.tone-dim { background: var(--cf-text-dim); }
+.wl-nums { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.wl-nums > div { display: flex; flex-direction: column; align-items: center; padding: 8px 4px; border-radius: 10px; background: var(--cf-inset); border: 1px solid var(--cf-border); }
+.wl-nums b { font: 800 18px var(--cf-font-display); }
+.wl-nums span { font-size: 10px; color: var(--cf-text-dim); text-align: center; }
+.wl-nums .is-bad b { color: var(--cf-error); }
+.wl-tasks { display: flex; flex-direction: column; }
+.wl-task { display: flex; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--cf-border); text-decoration: none; color: inherit; }
+.wl-task:hover .wl-task-title { color: var(--cf-accent-2); }
+.wl-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--cf-text-dim); flex-shrink: 0; }
+.wl-dot.pri-high, .wl-dot.pri-urgent, .wl-dot.pri-critical { background: var(--cf-error); }
+.wl-dot.pri-medium { background: var(--cf-accent); }
+.wl-dot.pri-low { background: var(--cf-ok); }
+.wl-task-main { min-width: 0; display: flex; flex-direction: column; }
+.wl-task-title { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wl-task-sub { font-size: 11.5px; color: var(--cf-text-dim); }
+.wl-empty { font-size: 12.5px; color: var(--cf-text-dim); padding-top: 6px; }
+.wl-more { font-size: 12px; color: var(--cf-accent-2); text-decoration: none; padding-top: 8px; }

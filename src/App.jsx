@@ -33,6 +33,9 @@ import Chat from "./pages/Chat";
 import RulesOfEngagement from "./pages/RulesOfEngagement";
 import Improvements from "./pages/Improvements";
 import DocumentTemplates from "./pages/DocumentTemplates";
+import Workload from "./pages/Workload";
+import MonthlyReview from "./pages/MonthlyReview";
+import Rates from "./pages/Rates";
 import { NAV_SECTIONS } from "./navigation";
 
 const IMPLEMENTED = {
@@ -60,6 +63,9 @@ const IMPLEMENTED = {
   "/rules-of-engagement": RulesOfEngagement,
   "/improvements": Improvements,
   "/document-templates": DocumentTemplates,
+  "/workload": Workload,
+  "/review": MonthlyReview,
+  "/rates": Rates,
 };
 
 const comingSoonRoutes = NAV_SECTIONS.flatMap((group) =>
@@ -100,6 +106,9 @@ function App() {
         <Route path="/rules-of-engagement" element={<ProtectedRoute><RulesOfEngagement /></ProtectedRoute>} />
         <Route path="/improvements" element={<ProtectedRoute><Improvements /></ProtectedRoute>} />
         <Route path="/document-templates" element={<ProtectedRoute><DocumentTemplates /></ProtectedRoute>} />
+        <Route path="/workload" element={<ProtectedRoute><Workload /></ProtectedRoute>} />
+        <Route path="/review" element={<ProtectedRoute><MonthlyReview /></ProtectedRoute>} />
+        <Route path="/rates" element={<ProtectedRoute><Rates /></ProtectedRoute>} />
 
         <Route path="/calendar" element={<ProtectedRoute><Calendar /></ProtectedRoute>} />
         <Route path="/search" element={<ProtectedRoute><Search /></ProtectedRoute>} />

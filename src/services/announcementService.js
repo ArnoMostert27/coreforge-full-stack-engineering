@@ -11,6 +11,7 @@ import {
   query,
   orderBy,
   serverTimestamp,
+  arrayUnion,
 } from "firebase/firestore";
 import { db } from "../firebase";
 import { inputValueToTimestamp } from "../utils/dates";
@@ -56,4 +57,13 @@ export async function updateAnnouncement(id, data) {
 
 export async function deleteAnnouncement(id) {
   await deleteDoc(doc(db, "announcements", id));
+}
+// Read receipts: the signed-in person confirms they've read an announcement.
+export async function acknowledgeAnnouncement(id, actor) {
+  const email = String(actor?.email || "").toLowerCase();
+  if (!email) return;
+  await updateDoc(doc(db, "announcements", id), {
+    ackEmails: arrayUnion(email),
+    ackLog: arrayUnion({ email, name: actor?.name || email }),
+  });
 }

@@ -3,12 +3,13 @@
 // UI-level only (per locked spec). Admin = full access.
 //
 // /finance (incl. invoices & payments) is admins only.
+// /rates is admins + managers.
 // /accounts (the credential vault) is deliberately absent from the manager and
 // developer lists — admins only. Mirror this in your Firestore security rules;
 // this map does not protect the data on its own.
 
 // Routes every role can open (V2 company-wide features).
-const EVERYONE = ["/briefing", "/assistant", "/chat", "/improvements", "/rules-of-engagement", "/document-templates", "/calendar", "/notifications", "/search"];
+const EVERYONE = ["/briefing", "/assistant", "/announcements", "/chat", "/improvements", "/rules-of-engagement", "/document-templates", "/calendar", "/notifications", "/search", "/workload", "/review"];
 
 export const ROLE_ACCESS = {
   admin: "*", // all routes
@@ -20,6 +21,7 @@ export const ROLE_ACCESS = {
     "/documentation",
     "/decisions",
     "/announcements",
+    "/rates", // rate cards, client rates, fixed costs (admins + managers)
     ...EVERYONE,
   ],
   developer: [

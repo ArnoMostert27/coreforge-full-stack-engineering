@@ -10,6 +10,7 @@ import { SECTIONS } from "./sections";
 import { useFinance } from "../context/useFinance";
 import TransactionForm from "../components/TransactionForm";
 import FinanceAi from "../components/FinanceAi";
+import QuotaBanner from "../../components/QuotaBanner";
 import logo from "../../assets/coreforge-logo-finance.png";
 import "../styles/finance.css";
 
@@ -95,6 +96,7 @@ function FinanceLayout({ section = "dashboard", tab, title, actions, children })
           </div>
         )}
 
+        <QuotaBanner />
         <main className="fin-content">
           {fin?.loading && !fin?.data && <div className="fin-status">Loading finance…</div>}
           {fin?.error && <div className="fin-status is-error">{fin.error}</div>}

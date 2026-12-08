@@ -17,6 +17,7 @@ import { listMeetings } from "./meetingService";
 import { listDeployments } from "./deploymentService";
 import { listAnnouncements } from "./announcementService";
 import { toDate } from "../utils/dates";
+import { cached } from "../utils/readCache";
 
 const readsRef = collection(db, "notificationReads");
 
@@ -34,11 +35,11 @@ function daysBetween(a, b) {
 export async function loadNotifications(uid) {
   const [tasks, invoices, meetings, deployments, announcements, readsSnap] =
     await Promise.all([
-      listTasks(),
-      listInvoices(),
-      listMeetings(),
-      listDeployments(),
-      listAnnouncements(),
+      cached("tasks", listTasks),
+      cached("invoices", listInvoices).catch(() => []),
+      cached("meetings", listMeetings),
+      cached("deployments", listDeployments),
+      cached("announcements", listAnnouncements),
       uid
         ? getDocs(query(readsRef, where("uid", "==", uid)))
         : Promise.resolve({ docs: [] }),

@@ -5,11 +5,15 @@ import { Link } from "react-router-dom";
 import AppLayout from "../components/AppLayout";
 import { loadDashboard } from "../services/dashboardService";
 import { loadFinance } from "../services/financeService";
+import { useAuth } from "../context/AuthContext";
 import { toDisplay } from "../utils/dates";
 import { formatMoney } from "../utils/money";
 import "./Dashboard.css";
 
 function Dashboard() {
+  // Company finances are admins only (same as the Finance app).
+  const { profile } = useAuth();
+  const isAdmin = (profile?.role || "admin") === "admin";
   const [data, setData] = useState(null);
   const [finance, setFinance] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -20,7 +24,7 @@ function Dashboard() {
       setLoading(true);
       setError("");
       try {
-        const [ops, fin] = await Promise.all([loadDashboard(), loadFinance()]);
+        const [ops, fin] = await Promise.all([loadDashboard(), isAdmin ? loadFinance() : Promise.resolve(null)]);
         setData(ops);
         setFinance(fin);
       } catch (err) {
@@ -31,7 +35,7 @@ function Dashboard() {
       }
     }
     load();
-  }, []);
+  }, [isAdmin]);
 
   return (
     <AppLayout>
@@ -42,7 +46,7 @@ function Dashboard() {
       {loading && <div className="dash-status">Loading dashboard…</div>}
       {error && <div className="dash-status dash-error">{error}</div>}
 
-      {!loading && !error && data && finance && (
+      {!loading && !error && data && (
         <>
           {/* ---- Operational metrics ---- */}
           <div className="dash-metrics">
@@ -122,7 +126,8 @@ function Dashboard() {
             </div>
           </div>
 
-          {/* ---- Business / Finance section ---- */}
+          {/* ---- Business / Finance section (admins only) ---- */}
+          {isAdmin && finance && (<>
           <div className="dash-section-title">Finance</div>
 
           <div className="dash-metrics">
@@ -232,6 +237,7 @@ function Dashboard() {
               )}
             </div>
           </div>
+          </>)}
         </>
       )}
     </AppLayout>

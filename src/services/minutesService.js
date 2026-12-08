@@ -50,8 +50,10 @@ export async function saveMinutes(meeting, existingId, data, actor) {
     decisions: data.decisions.trim(),
     actionItems: data.actionItems.trim(),
   };
+  // Rule 06: minutes must be approved by a second person. Any change needs a fresh approval.
+  const approvalReset = { approvalStatus: "pending", approvedByEmail: null, approvedByName: null, approvedAt: null };
   if (existingId) {
-    await updateDoc(doc(db, "meetingMinutes", existingId), { ...payload, updatedAt: serverTimestamp() });
+    await updateDoc(doc(db, "meetingMinutes", existingId), { ...payload, ...approvalReset, updatedAt: serverTimestamp() });
     return existingId;
   }
   const ref = await addDoc(minutesRef, {
@@ -60,9 +62,32 @@ export async function saveMinutes(meeting, existingId, data, actor) {
     meetingTitle: meeting.title || "",
     authorEmail: emailKey(actor?.email),
     authorName: actor?.name || "Someone",
+    approvalStatus: "pending",
+    approvedByEmail: null,
+    approvedByName: null,
+    approvedAt: null,
     createdAt: serverTimestamp(),
   });
   return ref.id;
+}
+
+// Rule 06: a second person (not the writer) reads and approves the minutes.
+export async function approveMinutes(entry, actor) {
+  if (emailKey(actor?.email) === entry.authorEmail) throw new Error("Someone other than the writer must approve.");
+  await updateDoc(doc(db, "meetingMinutes", entry.id), {
+    approvalStatus: "approved",
+    approvedByEmail: emailKey(actor?.email),
+    approvedByName: actor?.name || "Someone",
+    approvedAt: serverTimestamp(),
+  });
+}
+
+// Remember which tasks were made from these minutes' action items.
+export async function markTasksCreated(entry, taskIds) {
+  await updateDoc(doc(db, "meetingMinutes", entry.id), {
+    taskIds: [...(entry.taskIds || []), ...taskIds],
+    tasksCreatedAt: serverTimestamp(),
+  });
 }
 
 export async function deleteMinutes(id) {

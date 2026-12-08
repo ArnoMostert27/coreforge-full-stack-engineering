@@ -22,6 +22,7 @@ import { listIdeas } from "./ideaService";
 import { listUsers } from "./userService";
 import { toDate } from "../utils/dates";
 import { amountPaidForInvoice, outstanding } from "../utils/payment";
+import { cached } from "../utils/readCache";
 
 const MAX_CHARS = 56000; // the server accepts 60 000
 
@@ -61,21 +62,21 @@ export async function loadAssistantContext(actor) {
     projects, tasks, milestones, clients, contracts, invoices, payments, meetings, minutes,
     decisions, docs, announcements, deployments, ideas, users, finTx, finSubs, finAssets,
   ] = await Promise.all([
-    can("/projects") || can("/tasks") ? safe(listProjects()) : none,
-    can("/tasks") ? safe(listTasks()) : none,
-    can("/milestones") ? safe(listMilestones()) : none,
-    can("/clients") || admin ? safe(listClients()) : none,
-    can("/contracts") ? safe(listContracts()) : none,
-    admin ? safe(listInvoices()) : none,
-    admin ? safe(listPayments()) : none,
-    can("/meetings") ? safe(listMeetings()) : none,
+    can("/projects") || can("/tasks") ? safe(cached("projects", listProjects)) : none,
+    can("/tasks") ? safe(cached("tasks", listTasks)) : none,
+    can("/milestones") ? safe(cached("milestones", listMilestones)) : none,
+    can("/clients") || admin ? safe(cached("clients", listClients)) : none,
+    can("/contracts") ? safe(cached("contracts", listContracts)) : none,
+    admin ? safe(cached("invoices", listInvoices)) : none,
+    admin ? safe(cached("payments", listPayments)) : none,
+    can("/meetings") ? safe(cached("meetings", listMeetings)) : none,
     can("/meetings") ? safe(getDocs(collection(db, "meetingMinutes")).then((s) => s.docs.map((x) => ({ id: x.id, ...x.data() })))) : none,
-    can("/decisions") ? safe(listDecisions()) : none,
-    can("/documentation") ? safe(listDocs()) : none,
-    can("/announcements") ? safe(listAnnouncements()) : none,
-    can("/deployments") ? safe(listDeployments()) : none,
-    safe(listIdeas()),
-    safe(listUsers()),
+    can("/decisions") ? safe(cached("decisions", listDecisions)) : none,
+    can("/documentation") ? safe(cached("docs", listDocs)) : none,
+    can("/announcements") ? safe(cached("announcements", listAnnouncements)) : none,
+    can("/deployments") ? safe(cached("deployments", listDeployments)) : none,
+    safe(cached("ideas", listIdeas)),
+    safe(cached("users", listUsers)),
     admin ? safe(getDocs(collection(db, "finTransactions")).then((s) => s.docs.map((x) => x.data()))) : none,
     admin ? safe(getDocs(collection(db, "finSubscriptions")).then((s) => s.docs.map((x) => x.data()))) : none,
     admin ? safe(getDocs(collection(db, "finAssets")).then((s) => s.docs.map((x) => x.data()))) : none,

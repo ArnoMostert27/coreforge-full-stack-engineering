@@ -34,7 +34,7 @@ import { listUsers } from "./userService";
 import { emailEnabled, sendEmails } from "./emailService";
 
 const activityRef = collection(db, "activity");
-const FEED_SIZE = 150;
+const FEED_SIZE = 50;
 
 function clip(text, max = 160) {
   const t = String(text || "").replace(/\s+/g, " ").trim();

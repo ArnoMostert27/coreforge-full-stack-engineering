@@ -151,7 +151,7 @@ async function cancelLinkedMeeting(entry) {
 }
 
 // data: { title, notes, date (YYYY-MM-DD), startTime, endTime, kind, scope, attendeeEmails }
-export async function createEntry(data, actor, directory) {
+export async function createEntry(data, actor, directory, opts = {}) {
   const isCompany = data.scope === "coreforge";
   const attendees = isCompany ? buildAttendees(data.attendeeEmails || [], directory, actor) : [];
   const status = isCompany ? computeStatus(attendees) : "confirmed";
@@ -170,13 +170,17 @@ export async function createEntry(data, actor, directory) {
     attendeeEmails: attendees.map((a) => a.email),
     status,
     meetingId: null,
+    seriesId: opts.seriesId || null,
+    seriesIndex: opts.seriesId ? opts.seriesIndex : null,
+    seriesTotal: opts.seriesId ? opts.seriesTotal : null,
+    repeat: opts.seriesId ? opts.repeat : "none",
     createdAt: serverTimestamp(),
   };
   const ref = await addDoc(entriesRef, payload);
   const entry = { id: ref.id, ...payload };
 
   if (isCompany) {
-    if (status === "pending") {
+    if (status === "pending" && !opts.quiet) {
       notify({
         type: "calendar",
         title: "Approval needed: " + entry.title,
@@ -186,11 +190,109 @@ export async function createEntry(data, actor, directory) {
         recipients: others(entry, actor.email),
         email: true,
       });
-    } else {
+    } else if (status !== "pending") {
       await ensureMeeting(entry);
     }
   }
   return ref.id;
+}
+
+// ---------- repeating entries ----------
+
+export const REPEATS = [
+  ["none", "Does not repeat"],
+  ["weekly", "Every week"],
+  ["fortnightly", "Every 2 weeks"],
+  ["monthly", "Every month (same date)"],
+  ["first-friday", "First Friday of every month"],
+];
+export const repeatLabel = (v) => (REPEATS.find((r) => r[0] === v) || REPEATS[0])[1];
+
+function ymd(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+function firstFriday(year, month) {
+  const d = new Date(year, month, 1, 12);
+  while (d.getDay() !== 5) d.setDate(d.getDate() + 1);
+  return d;
+}
+
+// The dates of a series, starting from the first date picked.
+export function seriesDates(startDay, repeat, count) {
+  const start = new Date(startDay + "T12:00:00");
+  const out = [];
+  for (let i = 0; out.length < count && i < count + 2; i++) {
+    let d;
+    if (repeat === "weekly") d = new Date(start.getTime() + i * 7 * 86400000);
+    else if (repeat === "fortnightly") d = new Date(start.getTime() + i * 14 * 86400000);
+    else if (repeat === "monthly") {
+      d = new Date(start.getFullYear(), start.getMonth() + i, 1, 12);
+      const last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+      d.setDate(Math.min(start.getDate(), last));
+    } else if (repeat === "first-friday") {
+      d = firstFriday(start.getFullYear(), start.getMonth() + i);
+      if (d < new Date(start.getFullYear(), start.getMonth(), start.getDate())) continue;
+    } else d = start;
+    out.push(ymd(d));
+  }
+  return out;
+}
+
+// Creates every entry in a series, then sends ONE approval request for all of them.
+export async function createSeries(data, actor, directory) {
+  const repeat = data.repeat || "none";
+  if (repeat === "none") return createEntry(data, actor, directory);
+  const count = Math.max(2, Math.min(26, Number(data.repeatCount) || 6));
+  const dates = seriesDates(data.date, repeat, count);
+  const seriesId = "s" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  const ids = [];
+  for (let i = 0; i < dates.length; i++) {
+    ids.push(await createEntry({ ...data, date: dates[i] }, actor, directory, { quiet: true, seriesId, seriesIndex: i + 1, seriesTotal: dates.length, repeat }));
+  }
+  const isCompany = data.scope === "coreforge";
+  const recipients = isCompany ? (data.attendeeEmails || []).map(emailKey).filter((e) => e !== emailKey(actor.email)) : [];
+  if (isCompany && recipients.length) {
+    notify({
+      type: "calendar",
+      title: "Approval needed: " + data.title.trim() + " (repeating)",
+      description: `${actor.name} wants to schedule ${dates.length} ${repeatLabel(repeat).toLowerCase()} entries from ${toDisplay(inputValueToTimestamp(dates[0]))}. Accept or decline them all at once.`,
+      link: "/calendar?entry=" + ids[0],
+      actor,
+      recipients,
+      email: true,
+    });
+  }
+  return ids[0];
+}
+
+// Accept or decline every upcoming entry in a series in one go.
+export async function respondToSeries(seriesId, answer, actor) {
+  const me = emailKey(actor.email);
+  const snap = await getDocs(query(entriesRef, where("scope", "==", "coreforge"), where("seriesId", "==", seriesId)));
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const targets = snap.docs
+    .map((d) => ({ id: d.id, ...d.data() }))
+    .filter((e) => e.status !== "cancelled" && (e.attendees || []).some((a) => a.email === me && a.response !== answer))
+    .filter((e) => { const d = e.date?.toDate ? e.date.toDate() : null; return !d || d >= today; });
+  let first = null;
+  for (const e of targets) {
+    const updated = await respondToEntry(e.id, answer, actor, { quiet: true });
+    if (!first) first = updated;
+  }
+  if (first) {
+    notify({
+      type: "calendar",
+      title: `${actor.name} ${answer === "accepted" ? "accepted" : "declined"} ${targets.length} repeating entries`,
+      description: `${first.title} — ${repeatLabel(first.repeat).toLowerCase()}.`,
+      link: "/calendar?entry=" + first.id,
+      actor,
+      recipients: [...new Set([first.ownerEmail, ...(first.attendeeEmails || [])])].filter((e) => e !== me),
+      email: answer === "declined",
+    });
+  }
+  return targets.length;
 }
 
 // Owner edits. For CoreForge entries, a change to date, time or attendees
@@ -263,7 +365,7 @@ export async function updateEntry(entry, data, actor, directory) {
 // An attendee accepts or declines. Runs in a transaction so simultaneous
 // answers can't overwrite each other; only the answer that completes the
 // approval creates the linked meeting.
-export async function respondToEntry(entryId, answer, actor) {
+export async function respondToEntry(entryId, answer, actor, opts = {}) {
   const me = emailKey(actor.email);
   const ref = doc(db, "calendarEntries", entryId);
 
@@ -283,6 +385,12 @@ export async function respondToEntry(entryId, answer, actor) {
 
   const { before, entry } = result;
   const everyoneElse = others(entry, me);
+
+  if (opts.quiet) {
+    if (entry.status === "confirmed" && before !== "confirmed") await ensureMeeting(entry);
+    else if (entry.status === "declined" && before === "confirmed") await cancelLinkedMeeting(entry);
+    return entry;
+  }
 
   if (entry.status === "confirmed" && before !== "confirmed") {
     await ensureMeeting(entry);

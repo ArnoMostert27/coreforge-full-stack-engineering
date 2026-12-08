@@ -17,9 +17,12 @@ import {
   kindLabel,
   listMyEntries,
   listCompanyEntries,
-  createEntry,
+  createSeries,
   updateEntry,
   respondToEntry,
+  respondToSeries,
+  REPEATS,
+  repeatLabel,
   cancelEntry,
   deleteEntry,
 } from "../services/scheduleService";
@@ -75,7 +78,20 @@ const EMPTY_FORM = {
   endTime: "",
   notes: "",
   attendeeEmails: [],
+  repeat: "none",
+  repeatCount: 6,
 };
+
+// One row per repeating series in the approvals list (the first upcoming one).
+function dedupeSeries(list) {
+  const seen = new Set();
+  return list.filter((e) => {
+    if (!e.seriesId) return true;
+    if (seen.has(e.seriesId)) return false;
+    seen.add(e.seriesId);
+    return true;
+  });
+}
 
 function Calendar() {
   const navigate = useNavigate();
@@ -268,7 +284,7 @@ function Calendar() {
       if (formMode === "edit" && editing) {
         await updateEntry(editing, form, actor, directory);
       } else {
-        await createEntry(form, actor, directory);
+        await createSeries(form, actor, directory);
       }
       setFormMode(null);
       setEditing(null);
@@ -342,14 +358,23 @@ function Calendar() {
           {awaitingMe.length > 0 && (
             <div className="cal-approval-group">
               <div className="cal-approval-label">Awaiting your response</div>
-              {awaitingMe.map((e) => (
+              {dedupeSeries(awaitingMe).map((e) => (
                 <div className="cal-approval" key={e.id}>
                   <div className="cal-approval-main" onClick={() => setDetailId(e.id)}>
                     <span className="cal-approval-title">{e.title}</span>
                     <span className="cal-approval-meta">{kindLabel(e.kind)} · {whenText(e)} · from {e.ownerName}</span>
                   </div>
-                  <button className="cal-accept" disabled={busy} onClick={() => runAction(() => respondToEntry(e.id, "accepted", actor))}><Check size={13} strokeWidth={2.5} /> Accept</button>
-                  <button className="cal-decline" disabled={busy} onClick={() => runAction(() => respondToEntry(e.id, "declined", actor))}><X size={13} strokeWidth={2.5} /> Decline</button>
+                  {e.seriesId ? (
+                    <>
+                      <button className="cal-accept" disabled={busy} onClick={() => runAction(() => respondToSeries(e.seriesId, "accepted", actor))}><Check size={13} strokeWidth={2.5} /> Accept all</button>
+                      <button className="cal-decline" disabled={busy} onClick={() => runAction(() => respondToSeries(e.seriesId, "declined", actor))}><X size={13} strokeWidth={2.5} /> Decline all</button>
+                    </>
+                  ) : (
+                    <>
+                      <button className="cal-accept" disabled={busy} onClick={() => runAction(() => respondToEntry(e.id, "accepted", actor))}><Check size={13} strokeWidth={2.5} /> Accept</button>
+                      <button className="cal-decline" disabled={busy} onClick={() => runAction(() => respondToEntry(e.id, "declined", actor))}><X size={13} strokeWidth={2.5} /> Decline</button>
+                    </>
+                  )}
                 </div>
               ))}
             </div>
@@ -470,6 +495,26 @@ function Calendar() {
               </div>
             </div>
 
+            {formMode === "create" && (
+              <div className="form-row">
+                <div className="form-field">
+                  <label className="form-label">Repeats</label>
+                  <select className="form-input" value={form.repeat} onChange={(e) => field("repeat", e.target.value)} disabled={saving}>
+                    {REPEATS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                  </select>
+                </div>
+                {form.repeat !== "none" && (
+                  <div className="form-field">
+                    <label className="form-label">How many times</label>
+                    <input className="form-input" type="number" min="2" max="26" value={form.repeatCount} onChange={(e) => field("repeatCount", e.target.value)} disabled={saving} />
+                  </div>
+                )}
+              </div>
+            )}
+            {formMode === "create" && form.repeat !== "none" && (
+              <div className="form-hint">Creates {Math.max(2, Math.min(26, Number(form.repeatCount) || 6))} entries. People approve the whole series at once.</div>
+            )}
+
             <div className="form-field">
               <label className="form-label">Notes / agenda</label>
               <textarea className="form-input form-textarea" rows={2} value={form.notes} onChange={(e) => field("notes", e.target.value)} disabled={saving} />
@@ -520,6 +565,7 @@ function Calendar() {
             </div>
             <div className="modal-title cal-detail-title">{detail.title}</div>
             <div className="cal-detail-when">{whenText(detail)}</div>
+            {detail.seriesId && <div className="cal-detail-owner">Repeats: {repeatLabel(detail.repeat).toLowerCase()} · {detail.seriesIndex} of {detail.seriesTotal}</div>}
             <div className="cal-detail-owner">Created by {detail.ownerName}</div>
             {detail.notes && <div className="cal-detail-notes">{detail.notes}</div>}
 
@@ -557,6 +603,9 @@ function Calendar() {
               )}
               {!isOwner && detailResponse && detail.status !== "cancelled" && detailResponse !== "accepted" && (
                 <button className="modal-btn-primary" onClick={() => runAction(() => respondToEntry(detail.id, "accepted", actor))} disabled={busy}>Accept</button>
+              )}
+              {!isOwner && detail.seriesId && detail.status !== "cancelled" && (
+                <button className="modal-btn-primary" onClick={() => runAction(() => respondToSeries(detail.seriesId, "accepted", actor))} disabled={busy}>Accept whole series</button>
               )}
             </div>
           </div>

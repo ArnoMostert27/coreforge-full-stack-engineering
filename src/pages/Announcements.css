@@ -32,3 +32,15 @@
 .an-action-btn { background: transparent; border: 1px solid var(--cf-border-2); border-radius: var(--cf-radius-sm); color: var(--cf-text-muted); font-family: var(--cf-font-sans); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; padding: 5px 10px; cursor: pointer; }
 .an-action-btn:hover { color: var(--cf-accent); border-color: var(--cf-accent); }
 .an-action-danger:hover { color: var(--cf-error); border-color: var(--cf-error); }
+/* ---- read receipts ---- */
+.an-ack { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--cf-border); }
+.an-ack-info { flex: 1; min-width: 220px; display: flex; flex-direction: column; gap: 6px; }
+.an-ack-count { font-size: 12.5px; color: var(--cf-text-muted); }
+.an-ack-count b { color: var(--cf-text); }
+.an-ack-bar { display: block; height: 5px; border-radius: 999px; background: rgba(255, 255, 255, 0.07); overflow: hidden; max-width: 260px; }
+.an-ack-bar i { display: block; height: 100%; background: linear-gradient(90deg, #ffb52e, #ff6a00); border-radius: 999px; }
+.an-ack-who { font-size: 11.5px; color: var(--cf-ok); }
+.an-ack-wait { color: var(--cf-text-dim); }
+.an-ack-btn { background: linear-gradient(135deg, #ff7a1a, #f04400); color: #fff; border: 0; border-radius: 8px; padding: 8px 14px; font: 600 12.5px var(--cf-font-sans); cursor: pointer; box-shadow: 0 8px 20px -10px rgba(255, 90, 0, 0.9); }
+.an-ack-btn:disabled { opacity: 0.6; cursor: default; }
+.an-ack-done { font-size: 12px; color: var(--cf-ok); border: 1px solid rgba(63, 214, 143, 0.4); border-radius: 999px; padding: 4px 10px; }

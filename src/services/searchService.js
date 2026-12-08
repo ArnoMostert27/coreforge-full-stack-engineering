@@ -11,6 +11,7 @@ import { listDeployments } from "./deploymentService";
 import { listMeetings } from "./meetingService";
 import { listDocs } from "./documentationService";
 import { listDecisions } from "./decisionService";
+import { cached } from "../utils/readCache";
 
 function match(term, ...fields) {
   const haystack = fields.filter(Boolean).join(" ").toLowerCase();
@@ -26,8 +27,8 @@ export async function globalSearch(rawTerm) {
     projects, tasks, clients, contracts, invoices,
     payments, deployments, meetings, docs, decisions,
   ] = await Promise.all([
-    listProjects(), listTasks(), listClients(), listContracts(), listInvoices(),
-    listPayments(), listDeployments(), listMeetings(), listDocs(), listDecisions(),
+    cached("projects", listProjects), cached("tasks", listTasks), cached("clients", listClients), cached("contracts", listContracts), cached("invoices", listInvoices).catch(() => []),
+    cached("payments", listPayments).catch(() => []), cached("deployments", listDeployments), cached("meetings", listMeetings), cached("docs", listDocs), cached("decisions", listDecisions),
   ]);
 
   const groups = [];

@@ -8,6 +8,7 @@ import { listClients } from "./clientService";
 import { listProjects } from "./projectService";
 import { toDate } from "../utils/dates";
 import { amountPaidForInvoice, outstanding } from "../utils/payment";
+import { cached } from "../utils/readCache";
 
 function isSameMonth(date, ref) {
   return (
@@ -30,10 +31,10 @@ function isOverdue(invoice) {
 
 export async function loadFinance() {
   const [invoices, payments, clients, projects] = await Promise.all([
-    listInvoices(),
-    listPayments(),
-    listClients(),
-    listProjects(),
+    cached("invoices", listInvoices),
+    cached("payments", listPayments),
+    cached("clients", listClients),
+    cached("projects", listProjects),
   ]);
 
   const now = new Date();

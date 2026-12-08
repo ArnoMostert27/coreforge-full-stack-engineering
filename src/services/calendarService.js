@@ -11,19 +11,20 @@ import { listMeetings } from "./meetingService";
 import { listDeployments } from "./deploymentService";
 import { listCompanyEntries } from "./scheduleService";
 import { toDate } from "../utils/dates";
+import { cached } from "../utils/readCache";
 
 // Returns a flat list of events: { id, title, date (JS Date), type, source, link }
 export async function loadCalendarEvents() {
   const [tasks, projects, contracts, invoices, meetings, deployments, entries] =
     await Promise.all([
-      listTasks(),
-      listProjects(),
-      listContracts(),
-      listInvoices(),
-      listMeetings(),
-      listDeployments(),
+      cached("tasks", listTasks),
+      cached("projects", listProjects),
+      cached("contracts", listContracts),
+      cached("invoices", listInvoices).catch(() => []),
+      cached("meetings", listMeetings),
+      cached("deployments", listDeployments),
       // Never let missing rules for the new collection break the calendar.
-      listCompanyEntries().catch(() => []),
+      cached("companyentries", listCompanyEntries).catch(() => []),
     ]);
 
   const events = [];

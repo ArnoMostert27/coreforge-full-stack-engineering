@@ -12,6 +12,8 @@ import {
   deleteAnnouncement,
 } from "../services/announcementService";
 import { toInputValue, toDisplay } from "../utils/dates";
+import { acknowledgeAnnouncement } from "../services/announcementService";
+import { listUsers } from "../services/userService";
 import "../components/Modal.css";
 import "./Announcements.css";
 
@@ -55,6 +57,33 @@ function statusLabel(v) {
   return STATUS_OPTIONS.find((s) => s.value === v)?.label || v;
 }
 
+// "2 of 3 have read this" + who's still to read + an Acknowledge button.
+function AckBar({ a, team, me, busy, onAck }) {
+  const acked = new Set((a.ackEmails || []).map((e) => String(e).toLowerCase()));
+  const total = team.length || acked.size;
+  const readers = team.filter((t) => acked.has(t.email)).map((t) => t.name.split(" ")[0]);
+  const waiting = team.filter((t) => !acked.has(t.email)).map((t) => t.name.split(" ")[0]);
+  const mine = acked.has(String(me || "").toLowerCase());
+  const pct = total ? Math.round((Math.min(acked.size, total) / total) * 100) : 0;
+  return (
+    <div className="an-ack">
+      <div className="an-ack-info">
+        <span className="an-ack-count"><b>{Math.min(acked.size, total)} of {total}</b> have read this</span>
+        <span className="an-ack-bar"><i style={{ width: pct + "%" }} /></span>
+        <span className="an-ack-who">
+          {readers.length > 0 && <>✓ {readers.join(", ")}</>}
+          {waiting.length > 0 && <span className="an-ack-wait">{readers.length ? " · " : ""}Waiting on {waiting.join(", ")}</span>}
+        </span>
+      </div>
+      {mine ? (
+        <span className="an-ack-done">✓ You've read this</span>
+      ) : (
+        <button className="an-ack-btn" onClick={onAck} disabled={busy}>{busy ? "Saving…" : "Acknowledge"}</button>
+      )}
+    </div>
+  );
+}
+
 function Announcements() {
   const { user, profile } = useAuth();
   const actor = useActor();
@@ -71,6 +100,38 @@ function Announcements() {
 
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
+
+  // Read receipts. Everyone reads and acknowledges; admins & managers post and edit.
+  const canManage = ["admin", "manager"].includes(profile?.role || "admin");
+  const [team, setTeam] = useState([]);
+  const [acking, setAcking] = useState("");
+  useEffect(() => {
+    listUsers()
+      .then((users) => {
+        const m = new Map();
+        users.forEach((u) => {
+          const email = String(u.email || "").toLowerCase();
+          if (!email) return;
+          const name = [u.firstName, u.lastName].filter(Boolean).join(" ") || u.displayName || email;
+          if (!m.has(email) || name.includes(" ")) m.set(email, name);
+        });
+        setTeam([...m.entries()].map(([email, name]) => ({ email, name })));
+      })
+      .catch(() => setTeam([]));
+  }, []);
+
+  async function acknowledge(a) {
+    setAcking(a.id);
+    try {
+      await acknowledgeAnnouncement(a.id, actor);
+      await load();
+    } catch (err) {
+      console.error(err);
+      setError("Could not save your acknowledgement.");
+    } finally {
+      setAcking("");
+    }
+  }
 
   async function load() {
     setLoading(true);
@@ -176,7 +237,7 @@ function Announcements() {
     <AppLayout>
       <div className="an-head">
         <div className="page-title">Announcements</div>
-        <button className="an-new-btn" onClick={openCreate}>New Announcement</button>
+        {canManage && <button className="an-new-btn" onClick={openCreate}>New Announcement</button>}
       </div>
 
       {loading && <div className="an-status">Loading announcements…</div>}
@@ -205,11 +266,14 @@ function Announcements() {
                   {a.publishDate && <span>Publish {toDisplay(a.publishDate)}</span>}
                   {a.expirationDate && <span>Expires {toDisplay(a.expirationDate)}</span>}
                 </div>
-                <div className="an-card-actions">
-                  <button className="an-action-btn" onClick={() => openEdit(a)}>Edit</button>
-                  <button className="an-action-btn an-action-danger" onClick={() => askDelete(a)}>Delete</button>
-                </div>
+                {canManage && (
+                  <div className="an-card-actions">
+                    <button className="an-action-btn" onClick={() => openEdit(a)}>Edit</button>
+                    <button className="an-action-btn an-action-danger" onClick={() => askDelete(a)}>Delete</button>
+                  </div>
+                )}
               </div>
+              <AckBar a={a} team={team} me={actor.email} busy={acking === a.id} onAck={() => acknowledge(a)} />
             </div>
           ))}
         </div>

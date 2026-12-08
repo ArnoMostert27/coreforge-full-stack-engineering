@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import AppLayout from "../components/AppLayout";
+import { useActor } from "../hooks/useActor";
 import { useAuth } from "../context/AuthContext";
 import { listClients } from "../services/clientService";
 import { listInvoices } from "../services/invoiceService";
@@ -34,6 +35,7 @@ const EMPTY_FORM = {
 };
 
 function Payments({ Layout = AppLayout }) {
+  const actor = useActor();
   const { user } = useAuth();
 
   const [payments, setPayments] = useState([]);
@@ -161,12 +163,13 @@ function Payments({ Layout = AppLayout }) {
     if (!deleteTarget) return;
     setDeleting(true);
     try {
-      await deletePayment(deleteTarget.id);
+      await deletePayment(deleteTarget.id, actor);
       setDeleteTarget(null);
       await loadAll();
     } catch (err) {
       console.error(err);
-      setError("Could not delete payment.");
+      setError(err.code === "month-closed" ? err.message : "Could not delete payment.");
+      setDeleteTarget(null);
     } finally {
       setDeleting(false);
     }
@@ -429,7 +432,7 @@ function Payments({ Layout = AppLayout }) {
               <span className="modal-emphasis">
                 {formatMoney(deleteTarget.amount, deleteTarget.currency)}
               </span>
-              ? The linked invoice status will be recalculated.
+              ? The linked invoice status will be recalculated, and Finance income for that month changes. This is logged in the Finance audit trail.
             </p>
             <div className="modal-actions">
               <button
