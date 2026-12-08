@@ -47,11 +47,12 @@ export function teamDirectory(users) {
 
     const existing = byEmail.get(key);
     if (!existing) {
-      byEmail.set(key, { email: key, name: memberName(u), role: u.role || "", ids: [u.id], score: nameScore(u) });
+      byEmail.set(key, { email: key, name: memberName(u), role: u.role || "", ids: [u.id], score: nameScore(u), notifyEmail: emailKey(u.notifyEmail) });
       return;
     }
 
     existing.ids.push(u.id);
+    if (!existing.notifyEmail && u.notifyEmail) existing.notifyEmail = emailKey(u.notifyEmail);
     const score = nameScore(u);
     if (score > existing.score) {
       existing.name = memberName(u);
@@ -61,7 +62,7 @@ export function teamDirectory(users) {
   });
 
   return Array.from(byEmail.values())
-    .map((p) => ({ email: p.email, name: p.name, role: p.role, ids: p.ids }))
+    .map((p) => ({ email: p.email, name: p.name, role: p.role, ids: p.ids, notifyEmail: p.notifyEmail || "" }))
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
@@ -70,6 +71,14 @@ export function emailForUserId(users, id) {
   if (!id) return "";
   const found = (users || []).find((u) => u.id === id);
   return found ? emailKey(found.email) : "";
+}
+
+// Where to send someone's emails: their "Notification email" if set,
+// otherwise the email they sign in with.
+export function deliveryEmailFor(directory, email) {
+  const key = emailKey(email);
+  const found = (directory || []).find((p) => p.email === key);
+  return (found && found.notifyEmail) || key;
 }
 
 // Name for an email from a directory, with a sensible fallback.

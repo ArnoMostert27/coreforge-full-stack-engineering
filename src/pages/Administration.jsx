@@ -32,6 +32,7 @@ const EMPTY_FORM = {
   firstName: "",
   lastName: "",
   email: "",
+  notifyEmail: "",
   role: "developer",
   status: "active",
   responsibilities: "",
@@ -125,6 +126,7 @@ function Administration() {
       firstName: u.firstName || (u.displayName ? u.displayName.split(" ")[0] : ""),
       lastName: u.lastName || (u.displayName ? u.displayName.split(" ").slice(1).join(" ") : ""),
       email: u.email || "",
+      notifyEmail: u.notifyEmail || "",
       role: u.role || "developer",
       status: u.status || "active",
       responsibilities: u.responsibilities || "",
@@ -147,6 +149,10 @@ function Administration() {
     setFormError("");
     if (!form.email.trim()) {
       setFormError("Email is required.");
+      return;
+    }
+    if (form.notifyEmail.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.notifyEmail.trim())) {
+      setFormError("Notification email doesn't look like an email address.");
       return;
     }
     setSaving(true);
@@ -350,6 +356,13 @@ function Administration() {
             <div className="form-field">
               <label className="form-label">Email</label>
               <input className="form-input" type="email" value={form.email} onChange={(e) => field("email", e.target.value)} disabled={saving} />
+              <span className="form-hint">The address this person signs in with. CoreForge uses it to link their tasks, chat and calendar.</span>
+            </div>
+
+            <div className="form-field">
+              <label className="form-label">Notification email</label>
+              <input className="form-input" type="email" value={form.notifyEmail} onChange={(e) => field("notifyEmail", e.target.value)} disabled={saving} placeholder="Leave empty to use the email above" />
+              <span className="form-hint">Where CoreForge emails go (task assigned, meeting invites, mentions).</span>
             </div>
 
             <div className="form-row">

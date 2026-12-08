@@ -29,7 +29,7 @@ import {
   serverTimestamp,
 } from "firebase/firestore";
 import { db } from "../firebase";
-import { emailKey, teamDirectory, nameForEmail } from "../utils/people";
+import { emailKey, teamDirectory, nameForEmail, deliveryEmailFor } from "../utils/people";
 import { listUsers } from "./userService";
 import { emailEnabled, sendEmails } from "./emailService";
 
@@ -74,11 +74,15 @@ export async function notify({
 
     if (email && !isBroadcast && emailEnabled()) {
       const directory = teamDirectory(await listUsers());
+      // Real name for the sender (the login record often only has the email prefix).
+      const from = actorEmail ? nameForEmail(directory, actorEmail) : actor?.name || "Someone";
       const batch = targets.map((to) => ({
-        toEmail: to,
+        // Emails go to the person's Notification email when set (Administration),
+        // otherwise to the address they sign in with.
+        toEmail: deliveryEmailFor(directory, to),
         toName: nameForEmail(directory, to),
         subject: "CoreForge: " + clip(title, 80),
-        message: (actor?.name || "Someone") + " — " + clip(description, 400),
+        message: from + " — " + clip(description, 400),
         link,
       }));
       // Fire-and-forget: emails are spaced 1s apart.
