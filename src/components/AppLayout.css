@@ -16,10 +16,13 @@
 .shell.is-collapsed .shell-nav-section { opacity: 0; height: 10px; padding-top: 0; padding-bottom: 0; }
 .shell-nav-item { position: relative; display: flex; align-items: center; gap: var(--cf-space-3); padding: 9px 12px; margin: 1px 0; color: var(--cf-text-muted); text-decoration: none; font-size: 13.5px; font-weight: 500; letter-spacing: 0.1px; border-radius: 10px; white-space: nowrap; transition: background 0.15s, color 0.15s; }
 .shell-nav-item:hover { color: var(--cf-text); background: rgba(255, 255, 255, 0.05); }
-.shell-nav-item.is-active { color: #fff; font-weight: 600; background: linear-gradient(135deg, #ff7a1a, #f04400); box-shadow: 0 10px 24px -12px rgba(255, 90, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.25); }
+.shell-nav-item.is-active { color: #fff; font-weight: 600;
+  background: linear-gradient(135deg, rgba(255, 122, 26, 0.26) 0%, rgba(240, 68, 0, 0.12) 55%, rgba(255, 255, 255, 0.03) 100%);
+  backdrop-filter: blur(12px) saturate(160%); -webkit-backdrop-filter: blur(12px) saturate(160%);
+  box-shadow: inset 0 0 0 1px rgba(255, 150, 70, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 10px 26px -14px rgba(255, 90, 0, 0.8), 0 0 22px -10px rgba(255, 106, 0, 0.55); }
 .shell-nav-icon { display: inline-flex; align-items: center; justify-content: center; width: 20px; flex-shrink: 0; color: var(--cf-text-dim); }
 .shell-nav-item:hover .shell-nav-icon { color: var(--cf-accent-2); }
-.shell-nav-item.is-active .shell-nav-icon { color: #fff; }
+
 .shell-nav-label { flex: 1; transition: opacity 120ms ease; }
 .shell.is-collapsed .shell-nav-label { opacity: 0; }
 /* Collapsed rail: icons only, centred, no scrollbar */
@@ -105,3 +108,9 @@
 @media (prefers-reduced-motion: reduce) {
   .shell-icon-btn.is-alert, .shell-bell-badge { animation: none; }
 }
+
+/* Active item: frosted ember glass + top sheen + glowing marker */
+.shell-nav-item.is-active::before { content: ""; position: absolute; left: 0; top: 9px; bottom: 9px; width: 3px; border-radius: 0 3px 3px 0; background: linear-gradient(180deg, #ffb52e, #ff6a00); box-shadow: 0 0 10px rgba(255, 106, 0, 0.9); }
+.shell-nav-item.is-active::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0) 52%); }
+.shell-nav-item.is-active .shell-nav-icon { color: #ffb27a; filter: drop-shadow(0 0 6px rgba(255, 122, 26, 0.7)); }
+.shell.is-collapsed .shell-nav-item.is-active::before { top: 11px; bottom: 11px; }

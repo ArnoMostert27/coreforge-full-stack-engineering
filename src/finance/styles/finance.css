@@ -65,7 +65,11 @@
 .fin-nav-label { font-family: var(--mono); font-size: 10px; letter-spacing: 2.5px; text-transform: uppercase; color: var(--ember-hot); padding: 4px 14px 8px; }
 .fin-nav-item { display: flex; align-items: center; gap: 12px; height: 44px; padding: 0 14px; border-radius: 12px; color: var(--text-2); text-decoration: none; font-size: 14px; font-weight: 500; transition: background 0.15s, color 0.15s; white-space: nowrap; }
 .fin-nav-item:hover { color: var(--text); background: rgba(255, 255, 255, 0.05); }
-.fin-nav-item.is-active { color: #fff; font-weight: 600; background: linear-gradient(135deg, var(--ember-hot), var(--ember-deep)); box-shadow: 0 10px 26px -10px rgba(255, 90, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.25); }
+.fin-nav-item { position: relative; }
+.fin-nav-item.is-active { color: #fff; font-weight: 600;
+  background: linear-gradient(135deg, rgba(255, 122, 26, 0.26) 0%, rgba(240, 68, 0, 0.12) 55%, rgba(255, 255, 255, 0.03) 100%);
+  backdrop-filter: blur(12px) saturate(160%); -webkit-backdrop-filter: blur(12px) saturate(160%);
+  box-shadow: inset 0 0 0 1px rgba(255, 150, 70, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 10px 26px -14px rgba(255, 90, 0, 0.8), 0 0 22px -10px rgba(255, 106, 0, 0.55); }
 .fin-rail-foot { margin-top: auto; display: flex; flex-direction: column; gap: 10px; }
 .fin-online { display: flex; align-items: center; gap: 10px; padding: 10px 14px 2px; border-top: 1px solid rgba(255, 255, 255, 0.06); font-size: 12.5px; color: var(--text-2); }
 .fin-online i { width: 9px; height: 9px; border-radius: 50%; background: var(--in); box-shadow: 0 0 10px var(--in); }
@@ -400,3 +404,8 @@ textarea.fin-input { resize: vertical; }
   .fin-backdrop::after { display: none; }
   .fin-stats, .fin-stats.four { grid-template-columns: 1fr; }
 }
+
+/* Active item: frosted ember glass + top sheen + glowing marker */
+.fin-nav-item.is-active::before { content: ""; position: absolute; left: 0; top: 9px; bottom: 9px; width: 3px; border-radius: 0 3px 3px 0; background: linear-gradient(180deg, #ffb52e, #ff6a00); box-shadow: 0 0 10px rgba(255, 106, 0, 0.9); }
+.fin-nav-item.is-active::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0) 52%); }
+.fin-nav-item.is-active svg { color: #ffb27a; filter: drop-shadow(0 0 6px rgba(255, 122, 26, 0.7)); }
