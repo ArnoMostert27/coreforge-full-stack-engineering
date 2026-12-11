@@ -57,10 +57,13 @@ async function loadOrCreateProfile(currentUser) {
     }
 
     // First login for this account — create the user record.
+    // New accounts always start as developer. An admin promotes them in
+    // Administration. (Firestore rules reject any other self-assigned role.)
     const newProfile = {
       email: currentUser.email,
       displayName: currentUser.email.split("@")[0],
-      role: "admin",
+      role: "developer",
+      status: "active",
       createdAt: serverTimestamp(),
     };
 
