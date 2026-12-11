@@ -120,3 +120,44 @@
 .cal-answer b.resp-declined { color: var(--cf-error); }
 .cal-answer-btns { display: inline-flex; gap: 8px; flex-wrap: wrap; }
 .cal-answer-btns button { height: 34px; padding: 0 14px; font-size: 13px; }
+
+/* ---------- Team Calendar ---------- */
+.cal-event.type-team-me { border-left-color: var(--cf-accent); background: rgba(255, 106, 0, 0.1); }
+.cal-event.type-team-other { border-left-color: var(--cf-info); background: rgba(106, 169, 255, 0.12); }
+.lg-team-me { background: rgba(255, 106, 0, 0.3); border-left: 2px solid var(--cf-accent); }
+.lg-team-other { background: rgba(106, 169, 255, 0.3); border-left: 2px solid var(--cf-info); }
+.cal-cell.is-planned { box-shadow: inset 0 0 0 2px var(--cf-info); }
+
+/* Free-slot finder */
+.cal-plan { background: var(--cf-surface); border: 1px solid var(--cf-border); border-radius: var(--cf-radius); padding: var(--cf-space-4) var(--cf-space-5); margin-bottom: var(--cf-space-5); }
+.cal-plan-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--cf-space-4); margin-bottom: var(--cf-space-4); }
+.cal-plan-title { font-size: 14px; font-weight: 600; color: var(--cf-text); }
+.cal-plan-sub { font-size: 12px; color: var(--cf-text-dim); margin-top: 2px; }
+.cal-plan-date { background: var(--cf-inset); border: 1px solid var(--cf-border); border-radius: var(--cf-radius-sm); color: var(--cf-text); font-family: var(--cf-font-sans); font-size: 13px; padding: 7px 10px; }
+.cal-plan-scale, .cal-plan-row { display: grid; grid-template-columns: 150px minmax(0, 1fr) auto; align-items: center; gap: var(--cf-space-3); }
+.cal-plan-scale { margin-bottom: 4px; }
+.cal-plan-hours { position: relative; height: 16px; }
+.cal-plan-hours i { position: absolute; transform: translateX(-50%); font-style: normal; font-family: var(--cf-font-mono); font-size: 10px; color: var(--cf-text-dim); }
+.cal-plan-hours i:first-child { transform: none; }
+.cal-plan-hours i:last-child { transform: translateX(-100%); }
+.cal-plan-row { padding: 6px 0; border-top: 1px solid var(--cf-border); }
+.cal-plan-name { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--cf-text); min-width: 0; }
+.cal-plan-track { position: relative; height: 30px; background: var(--cf-inset); border: 1px solid var(--cf-border); border-radius: 6px; overflow: hidden; }
+.cal-plan-free { position: absolute; top: 0; bottom: 0; background: rgba(63, 214, 143, 0.12); }
+.cal-plan-busy { position: absolute; top: 3px; bottom: 3px; display: flex; align-items: center; padding: 0 6px; border: 0; border-radius: 4px; cursor: pointer; overflow: hidden; font-family: var(--cf-font-sans); font-size: 11px; font-weight: 600; color: var(--cf-text); text-align: left; }
+.cal-plan-busy span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cal-plan-track.is-me .cal-plan-busy { background: rgba(255, 106, 0, 0.35); box-shadow: inset 2px 0 0 var(--cf-accent); }
+.cal-plan-track.is-other .cal-plan-busy { background: rgba(106, 169, 255, 0.35); box-shadow: inset 2px 0 0 var(--cf-info); }
+.cal-plan-busy.is-pending { opacity: 0.6; outline: 1px dashed var(--cf-border-2); }
+.cal-plan-untimed { font-size: 11px; color: var(--cf-text-dim); white-space: nowrap; }
+.cal-plan-slots { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cf-space-2); margin-top: var(--cf-space-4); padding-top: var(--cf-space-3); border-top: 1px solid var(--cf-border); }
+.cal-plan-slots-label { font-family: var(--cf-font-mono); font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: var(--cf-text-dim); margin-right: var(--cf-space-2); }
+.cal-plan-none { font-size: 12px; color: var(--cf-text-muted); }
+.cal-plan-slot { display: inline-flex; align-items: center; gap: 8px; padding: 4px 4px 4px 10px; border: 1px solid rgba(63, 214, 143, 0.45); background: rgba(63, 214, 143, 0.08); border-radius: var(--cf-radius-sm); font-family: var(--cf-font-mono); font-size: 12px; color: var(--cf-text); }
+.cal-plan-slot small { font-size: 10px; color: var(--cf-text-dim); }
+.cal-plan-slot button { background: var(--cf-ok); color: #0e1013; border: 0; border-radius: 6px; padding: 4px 10px; font-family: var(--cf-font-sans); font-size: 11px; font-weight: 600; cursor: pointer; }
+@media (max-width: 760px) {
+  .cal-plan-scale, .cal-plan-row { grid-template-columns: 90px minmax(0, 1fr); }
+  .cal-plan-untimed { grid-column: 2; }
+}
+

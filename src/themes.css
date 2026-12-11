@@ -413,6 +413,10 @@
 :root[data-theme]:not([data-theme="ember"]) .lg-coreforge { background: rgba(var(--cf-accent-rgb), 0.3); }
 :root[data-theme]:not([data-theme="ember"]) .cal-answer { background: rgba(var(--cf-ink-rgb), 0.03); }
 :root[data-theme]:not([data-theme="ember"]) .cal-answer.is-needed { border-color: rgba(var(--cf-accent-rgb), 0.55); background: linear-gradient(135deg, rgba(var(--cf-accent-rgb), 0.14), rgba(var(--cf-accent-rgb), 0.03)); }
+:root[data-theme]:not([data-theme="ember"]) .cal-event.type-team-me { background: rgba(var(--cf-accent-rgb), 0.1); }
+:root[data-theme]:not([data-theme="ember"]) .lg-team-me { background: rgba(var(--cf-accent-rgb), 0.3); }
+:root[data-theme]:not([data-theme="ember"]) .cal-plan-track.is-me .cal-plan-busy { background: rgba(var(--cf-accent-rgb), 0.35); }
+:root[data-theme]:not([data-theme="ember"]) .cal-plan-slot button { color: var(--cf-on-accent); }
 /* ---- pages/Chat.css ---- */
 :root[data-theme]:not([data-theme="ember"]) .chat-seed-btn { color: var(--cf-on-accent); }
 :root[data-theme]:not([data-theme="ember"]) .chat-msg.is-mention { background: rgba(var(--cf-accent-rgb), 0.07); }

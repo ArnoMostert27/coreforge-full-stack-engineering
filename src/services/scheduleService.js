@@ -1,7 +1,8 @@
 // src/services/scheduleService.js
 // Personal + CoreForge calendar entries (collection "calendarEntries").
 //
-// scope "personal"  → only the owner sees it. Confirmed immediately.
+// scope "personal"  → confirmed immediately. Shown on the owner's calendar and,
+//                     for admins (the co-founders), on the Team view.
 // scope "coreforge" → every selected attendee must ACCEPT before it is
 //                     scheduled. One decline blocks it. Once all accept,
 //                     status becomes "confirmed" and it appears on the
@@ -57,6 +58,13 @@ function fromSnap(d) {
 export async function listMyEntries(email) {
   const snap = await getDocs(query(entriesRef, where("ownerEmail", "==", emailKey(email))));
   return snap.docs.map(fromSnap);
+}
+
+// Every entry, both co-founders' personal ones included (Team view and the
+// free-slot finder). Firestore rules let admins read all calendar entries.
+export async function listTeamEntries() {
+  const snap = await getDocs(entriesRef);
+  return snap.docs.map(fromSnap).filter((e) => e.status !== "cancelled");
 }
 
 export async function listCompanyEntries() {

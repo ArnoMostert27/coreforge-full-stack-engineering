@@ -1,13 +1,16 @@
 // src/pages/Calendar.jsx
-// Two views:
+// Three views:
 //   My Calendar      — your personal entries + CoreForge entries you're part of
 //                      (pending ones shown dashed until everyone accepts).
+//   Team Calendar    — every co-founder's entries side by side, plus a free-slot
+//                      finder for one day: who is busy when, and the open gaps.
+//                      "Book" on a gap starts a CoreForge meeting for that time.
 //   Company Calendar — everything dated across CoreForge + confirmed CoreForge entries.
 // CoreForge entries need every selected attendee to accept before they're scheduled.
 
 import { useState, useEffect, useMemo } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { Plus, Check, X, User, Building2 } from "lucide-react";
+import { Plus, Check, X, User, Users, Building2 } from "lucide-react";
 import AppLayout from "../components/AppLayout";
 import { useActor } from "../hooks/useActor";
 import { loadCalendarEvents } from "../services/calendarService";
@@ -17,6 +20,7 @@ import {
   kindLabel,
   listMyEntries,
   listCompanyEntries,
+  listTeamEntries,
   createSeries,
   updateEntry,
   respondToEntry,
@@ -82,6 +86,83 @@ const EMPTY_FORM = {
   repeatCount: 6,
 };
 
+// ---- Free-slot finder ----
+const WORK_START = 7 * 60; // 07:00
+const WORK_END = 19 * 60; // 19:00
+const MIN_SLOT = 30; // minutes
+
+function toMins(hhmm) {
+  if (!hhmm) return null;
+  const [h, m] = String(hhmm).split(":").map(Number);
+  return Number.isFinite(h) ? h * 60 + (m || 0) : null;
+}
+
+function fromMins(mins) {
+  return String(Math.floor(mins / 60)).padStart(2, "0") + ":" + String(mins % 60).padStart(2, "0");
+}
+
+function lengthText(mins) {
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  return (h ? h + "h" : "") + (m ? (h ? " " : "") + m + "m" : "");
+}
+
+// Who an entry keeps busy: the owner of a personal entry, everyone on a CoreForge one.
+function peopleOn(entry) {
+  if (entry.scope === "personal") return [entry.ownerEmail];
+  return Array.from(new Set([entry.ownerEmail, ...(entry.attendeeEmails || [])]));
+}
+
+// Busy blocks per person for one day. Timed entries block their time (1 hour
+// if no end time). "Leave / Away" without a time blocks the whole day. Other
+// entries without a time are listed but don't block.
+function dayPlan(entries, day, people) {
+  const rows = people.map((p) => ({ ...p, blocks: [], untimed: [] }));
+  entries.forEach((e) => {
+    if (e.status === "declined" || e.status === "cancelled") return;
+    const d = toDate(e.date);
+    if (!d || !sameDay(d, day)) return;
+    const start = toMins(e.startTime);
+    const end = toMins(e.endTime);
+    peopleOn(e).forEach((email) => {
+      const row = rows.find((r) => r.email === email);
+      if (!row) return;
+      if (start !== null) {
+        row.blocks.push({ entry: e, start, end: end !== null && end > start ? end : Math.min(start + 60, 24 * 60) });
+      } else if (e.kind === "leave") {
+        row.blocks.push({ entry: e, start: 0, end: 24 * 60, allDay: true });
+      } else {
+        row.untimed.push(e);
+      }
+    });
+  });
+  rows.forEach((r) => r.blocks.sort((a, b) => a.start - b.start));
+  return rows;
+}
+
+// Gaps of at least MIN_SLOT minutes inside working hours when nobody is busy.
+function openSlots(rows, day) {
+  let from = WORK_START;
+  const now = new Date();
+  if (sameDay(day, now)) {
+    const nowMins = now.getHours() * 60 + now.getMinutes();
+    from = Math.max(from, Math.ceil(nowMins / 15) * 15);
+  }
+  const busy = rows.flatMap((r) => r.blocks).map((b) => [Math.max(b.start, from), Math.min(b.end, WORK_END)]).filter(([s, e]) => e > s).sort((a, b) => a[0] - b[0]);
+  const slots = [];
+  let cursor = from;
+  busy.forEach(([s, e]) => {
+    if (s - cursor >= MIN_SLOT) slots.push([cursor, s]);
+    cursor = Math.max(cursor, e);
+  });
+  if (WORK_END - cursor >= MIN_SLOT) slots.push([cursor, WORK_END]);
+  return slots;
+}
+
+function pct(mins) {
+  return ((Math.min(Math.max(mins, WORK_START), WORK_END) - WORK_START) / (WORK_END - WORK_START)) * 100;
+}
+
 // One row per repeating series in the approvals list (the first upcoming one).
 function dedupeSeries(list) {
   const seen = new Set();
@@ -102,6 +183,8 @@ function Calendar() {
   const [events, setEvents] = useState([]);
   const [myEntries, setMyEntries] = useState([]);
   const [companyEntries, setCompanyEntries] = useState([]);
+  const [teamEntries, setTeamEntries] = useState([]);
+  const [planDate, setPlanDate] = useState(() => isoDate(new Date()));
   const [directory, setDirectory] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -125,15 +208,17 @@ function Calendar() {
     setLoading(true);
     setError("");
     try {
-      const [agg, mine, company, users] = await Promise.all([
+      const [agg, mine, company, team, users] = await Promise.all([
         loadCalendarEvents(),
         listMyEntries(actor.email).catch(() => []),
         listCompanyEntries().catch(() => []),
+        listTeamEntries().catch(() => []),
         listUsers(),
       ]);
       setEvents(agg);
       setMyEntries(mine);
       setCompanyEntries(company);
+      setTeamEntries(team);
       setDirectory(teamDirectory(users));
     } catch (err) {
       console.error(err);
@@ -151,9 +236,9 @@ function Calendar() {
   // All entries visible to me, de-duplicated (my own coreforge entries are in both lists).
   const allEntries = useMemo(() => {
     const map = new Map();
-    [...myEntries, ...companyEntries].forEach((e) => map.set(e.id, e));
+    [...teamEntries, ...myEntries, ...companyEntries].forEach((e) => map.set(e.id, e));
     return Array.from(map.values());
-  }, [myEntries, companyEntries]);
+  }, [teamEntries, myEntries, companyEntries]);
 
   // Notification links open an entry directly: /calendar?entry=<id>
   const entryParam = searchParams.get("entry");
@@ -178,6 +263,19 @@ function Calendar() {
     if (view === "company") {
       return events.map((ev) => (ev.entryId ? { ...ev, entry: allEntries.find((x) => x.id === ev.entryId) } : ev));
     }
+    if (view === "team") {
+      return teamEntries
+        .filter((e) => e.status !== "declined")
+        .map((e) => ({
+          id: "team-" + e.id,
+          title: initials(e.ownerName) + " · " + (e.startTime ? e.startTime + " " : "") + e.title,
+          date: toDate(e.date),
+          type: e.scope === "coreforge" ? "coreforge" : e.ownerEmail === actor.email ? "team-me" : "team-other",
+          source: e.scope === "coreforge" ? "CoreForge" : e.ownerName,
+          entry: e,
+        }))
+        .filter((x) => x.date);
+    }
     return allEntries
       .filter((e) => e.status !== "cancelled")
       .filter((e) => e.scope === "personal" ? e.ownerEmail === actor.email : (e.attendeeEmails || []).includes(actor.email))
@@ -189,10 +287,10 @@ function Calendar() {
         entry: e,
       }))
       .filter((x) => x.date);
-  }, [view, events, allEntries, actor.email]);
+  }, [view, events, allEntries, teamEntries, actor.email]);
 
   const filteredItems = useMemo(() => {
-    if (view === "mine" || typeFilter === "all") return items;
+    if (view !== "company" || typeFilter === "all") return items;
     return items.filter((e) => e.type === typeFilter);
   }, [items, typeFilter, view]);
 
@@ -220,16 +318,39 @@ function Calendar() {
     setViewMonth(today.getMonth());
   }
 
+  // ---- free-slot finder (Team view) ----
+  const planDay = useMemo(() => {
+    const [y, m, d] = planDate.split("-").map(Number);
+    return new Date(y, (m || 1) - 1, d || 1);
+  }, [planDate]);
+  const planRows = useMemo(() => dayPlan(teamEntries, planDay, directory), [teamEntries, planDay, directory]);
+  const planSlots = useMemo(() => openSlots(planRows, planDay), [planRows, planDay]);
+
+  function bookSlot([start, end]) {
+    openCreate(planDay, {
+      scope: "coreforge",
+      kind: "meeting",
+      startTime: fromMins(start),
+      endTime: fromMins(Math.min(start + 60, end)),
+    });
+  }
+
   // ---- create / edit ----
-  function openCreate(day) {
+  function openCreate(day, preset = {}) {
     setFormMode("create");
     setEditing(null);
     setForm({
       ...EMPTY_FORM,
       date: day ? isoDate(day) : isoDate(new Date()),
       attendeeEmails: directory.map((p) => p.email).filter((e) => e !== actor.email),
+      ...preset,
     });
     setFormError("");
+  }
+
+  function onDayClick(day) {
+    if (view === "team") setPlanDate(isoDate(day));
+    else openCreate(day);
   }
 
   function openEdit(entry) {
@@ -337,6 +458,9 @@ function Calendar() {
             <button className={"cal-view" + (view === "mine" ? " is-active" : "")} onClick={() => setView("mine")}>
               <User size={13} strokeWidth={2} /> My Calendar
             </button>
+            <button className={"cal-view" + (view === "team" ? " is-active" : "")} onClick={() => setView("team")}>
+              <Users size={13} strokeWidth={2} /> Team Calendar
+            </button>
             <button className={"cal-view" + (view === "company" ? " is-active" : "")} onClick={() => setView("company")}>
               <Building2 size={13} strokeWidth={2} /> Company Calendar
             </button>
@@ -401,9 +525,71 @@ function Calendar() {
         </div>
       )}
 
+      {view === "team" && !loading && (
+        <div className="cal-plan">
+          <div className="cal-plan-head">
+            <div>
+              <div className="cal-plan-title">Find a free slot</div>
+              <div className="cal-plan-sub">Who is busy on this day (07:00–19:00), and the gaps where everyone is free. Click a day in the calendar to check it.</div>
+            </div>
+            <input className="cal-plan-date" type="date" value={planDate} onChange={(e) => e.target.value && setPlanDate(e.target.value)} />
+          </div>
+
+          <div className="cal-plan-scale">
+            <span className="cal-plan-name" />
+            <span className="cal-plan-hours">
+              {[7, 9, 11, 13, 15, 17, 19].map((h) => (
+                <i key={h} style={{ left: pct(h * 60) + "%" }}>{String(h).padStart(2, "0")}:00</i>
+              ))}
+            </span>
+          </div>
+
+          {planRows.map((r) => (
+            <div className="cal-plan-row" key={r.email}>
+              <span className="cal-plan-name">
+                <span className="cal-person-avatar">{initials(r.name)}</span>
+                {r.email === actor.email ? "You" : r.name}
+              </span>
+              <span className={"cal-plan-track" + (r.email === actor.email ? " is-me" : " is-other")}>
+                {planSlots.map(([s, e]) => (
+                  <i key={"f" + s} className="cal-plan-free" style={{ left: pct(s) + "%", width: pct(e) - pct(s) + "%" }} />
+                ))}
+                {r.blocks.filter((b) => b.end > WORK_START && b.start < WORK_END).map((b, i) => (
+                  <button
+                    key={b.entry.id + "-" + i}
+                    className={"cal-plan-busy" + (b.entry.status === "pending" ? " is-pending" : "")}
+                    style={{ left: pct(b.start) + "%", width: Math.max(pct(b.end) - pct(b.start), 1.5) + "%" }}
+                    title={(b.allDay ? "All day" : fromMins(b.start) + "–" + fromMins(b.end)) + " · " + b.entry.title}
+                    onClick={() => setDetailId(b.entry.id)}
+                  >
+                    <span>{b.allDay ? "Away · " : fromMins(b.start) + " "}{b.entry.title}</span>
+                  </button>
+                ))}
+              </span>
+              {r.untimed.length > 0 && (
+                <span className="cal-plan-untimed" title={r.untimed.map((e) => e.title).join(", ")}>
+                  +{r.untimed.length} with no time
+                </span>
+              )}
+            </div>
+          ))}
+
+          <div className="cal-plan-slots">
+            <span className="cal-plan-slots-label">Open for everyone:</span>
+            {planSlots.length === 0 && <span className="cal-plan-none">No shared gap of 30 minutes or more in working hours.</span>}
+            {planSlots.map(([s, e]) => (
+              <span className="cal-plan-slot" key={s}>
+                {fromMins(s)}–{fromMins(e)} <small>{lengthText(e - s)}</small>
+                <button onClick={() => bookSlot([s, e])}>Book</button>
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+
       <div className="cal-monthlabel">
         {MONTHS[viewMonth]} {viewYear}
-        <span className="cal-monthhint">{view === "mine" ? "Your personal entries and CoreForge entries you're part of" : "Everything scheduled across CoreForge"}</span>
+        <span className="cal-monthhint">{view === "mine" ? "Your personal entries and CoreForge entries you're part of" : view === "team" ? "Everyone's entries · initials show whose entry it is" : "Everything scheduled across CoreForge"}</span>
       </div>
 
       {loading && <div className="cal-status-line">Loading calendar…</div>}
@@ -417,7 +603,7 @@ function Calendar() {
             const dayItems = itemsForDay(day);
             const isToday = sameDay(day, today);
             return (
-              <div className={"cal-cell" + (isToday ? " is-today" : "")} key={day.toISOString()} onClick={() => openCreate(day)} title="Click to add an entry">
+              <div className={"cal-cell" + (isToday ? " is-today" : "") + (view === "team" && sameDay(day, planDay) ? " is-planned" : "")} key={day.toISOString()} onClick={() => onDayClick(day)} title={view === "team" ? "Click to check free slots on this day" : "Click to add an entry"}>
                 <div className="cal-cell-date">{day.getDate()}<span className="cal-cell-add">+</span></div>
                 <div className="cal-cell-events">
                   {dayItems.slice(0, 4).map((ev) => {
@@ -442,7 +628,9 @@ function Calendar() {
       )}
 
       <div className="cal-legend">
-        <span><i className="lg lg-personal" /> Personal</span>
+        {view === "team" && <span><i className="lg lg-team-me" /> You</span>}
+        {view === "team" && <span><i className="lg lg-team-other" /> Co-founder</span>}
+        {view !== "team" && <span><i className="lg lg-personal" /> Personal</span>}
         <span><i className="lg lg-coreforge" /> CoreForge</span>
         <span><i className="lg lg-pending" /> Awaiting approval</span>
       </div>
