@@ -8,10 +8,15 @@
     <meta name="description" content="CoreForge — Core Forge's internal operating platform." />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="CoreForge" />
     <title>CoreForge</title>
+    <script>
+      // Set the saved theme before anything paints, so a light theme never flashes dark.
+      try { document.documentElement.dataset.theme = localStorage.getItem("cf-theme") || "ember"; } catch (e) { document.documentElement.dataset.theme = "ember"; }
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -17,6 +17,7 @@ import { NAV_SECTIONS } from "../navigation";
 import { visibleForRole } from "../permissions";
 import { initials } from "../utils/people";
 import AiPanel from "./AiPanel";
+import { useThemeLogo } from "../theme";
 import QuotaBanner from "./QuotaBanner";
 import logo from "../assets/coreforge-logo-finance.png";
 import mark from "../assets/coreforge-mark.png";
@@ -46,6 +47,7 @@ function AppLayout({ children }) {
   const notifications = useNotifications();
   const [collapsed, setCollapsed] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
+  const themeLogo = useThemeLogo(); // null on Ember → original logo
 
   // "Install app" (PWA): the browser tells us when CoreForge can be installed.
   const [installEvent, setInstallEvent] = useState(() => window.__cfInstall || null);
@@ -95,7 +97,7 @@ function AppLayout({ children }) {
       <div className="cf-backdrop" aria-hidden="true"><i className="cf-decal cf-decal-a" /><i className="cf-decal cf-decal-b" /></div>
       <aside className="shell-rail">
         <div className="shell-rail-head">
-          <img src={collapsed ? mark : logo} alt="Core Forge — We build. You grow." className="shell-rail-logo" />
+          <img src={themeLogo ? (collapsed ? themeLogo.mark : themeLogo.logo) : (collapsed ? mark : logo)} alt="Core Forge — We build. You grow." className={"shell-rail-logo" + (themeLogo ? " is-themed" : "")} />
           <button
             className="shell-rail-toggle"
             onClick={() => setCollapsed((c) => !c)}

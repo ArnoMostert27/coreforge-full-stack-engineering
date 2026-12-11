@@ -5,6 +5,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { signInWithEmailAndPassword } from "firebase/auth";
 import { auth } from "../firebase";
 import logo from "../assets/coreforge-logo-finance.png";
+import { useThemeLogo } from "../theme";
 import "./Login.css";
 
 function Login() {
@@ -17,6 +18,7 @@ function Login() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const themeLogo = useThemeLogo(); // null on Ember → original logo
 
   const handleSubmit = async () => {
     setError("");
@@ -49,7 +51,7 @@ function Login() {
       <div className="cf-backdrop" aria-hidden="true"><i className="cf-decal cf-decal-a" /><i className="cf-decal cf-decal-b" /></div>
       <div className="login-panel">
         <div className="login-brand">
-          <img src={logo} alt="Core Forge — We build. You grow." className="login-logo" />
+          <img src={themeLogo ? themeLogo.logo : logo} alt="Core Forge — We build. You grow." className={"login-logo" + (themeLogo ? " is-themed" : "")} />
         </div>
 
         <div className="login-title">Sign In</div>

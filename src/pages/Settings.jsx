@@ -1,5 +1,7 @@
 // src/pages/Settings.jsx
 // Company, application, appearance, and notification settings.
+// Appearance → Theme is personal: it applies instantly and is remembered on
+// this device. Everything else is company-wide and needs "Save Settings".
 
 import { useState, useEffect } from "react";
 import AppLayout from "../components/AppLayout";
@@ -11,6 +13,7 @@ import {
 } from "../services/settingsService";
 import { auditLog } from "../services/auditService";
 import { CURRENCY_OPTIONS } from "../utils/money";
+import { THEMES, getSavedTheme, saveTheme } from "../theme";
 import "./Settings.css";
 
 function Settings() {
@@ -20,6 +23,7 @@ function Settings() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [savedMsg, setSavedMsg] = useState("");
+  const [theme, setTheme] = useState(getSavedTheme);
 
   const actor = profile?.displayName || user?.email || "unknown";
 
@@ -42,6 +46,10 @@ function Settings() {
   function field(f, v) {
     setSettings((prev) => ({ ...prev, [f]: v }));
     setSavedMsg("");
+  }
+
+  function chooseTheme(id) {
+    setTheme(saveTheme(id));
   }
 
   async function handleSave() {
@@ -137,16 +145,37 @@ function Settings() {
         </div>
 
         {/* Appearance */}
-        <div className="set-panel">
+        <div className="set-panel set-panel-wide">
           <div className="set-panel-title">Appearance</div>
           <div className="set-field">
-            <label className="set-label">Theme</label>
-            <select className="set-input" value={settings.theme} onChange={(e) => field("theme", e.target.value)}>
-              <option value="dark">Dark (Command Center)</option>
-            </select>
-            <div className="set-hint">CoreForge V1 ships with the dark engineering theme.</div>
+            <label className="set-label">Command Center Theme</label>
+            <div className="set-themes" role="radiogroup" aria-label="Command center theme">
+              {THEMES.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={theme === t.id}
+                  className={"set-theme" + (theme === t.id ? " is-active" : "")}
+                  onClick={() => chooseTheme(t.id)}
+                >
+                  <span className="set-theme-preview" style={{ background: t.swatches[0] }}>
+                    <span className="set-theme-panel" style={{ background: t.swatches[1] }}>
+                      <span className="set-theme-bar" style={{ background: t.swatches[2] }} />
+                      <span className="set-theme-bar is-short" style={{ background: t.swatches[3] }} />
+                    </span>
+                  </span>
+                  <span className="set-theme-name">
+                    {t.name}
+                    {t.light && <span className="set-theme-tag">Light</span>}
+                  </span>
+                  <span className="set-theme-tagline">{t.tagline}</span>
+                </button>
+              ))}
+            </div>
+            <div className="set-hint">Applies instantly and is remembered on this device. Each team member picks their own.</div>
           </div>
-          <div className="set-field">
+          <div className="set-field set-field-narrow">
             <label className="set-label">Dashboard Density</label>
             <select className="set-input" value={settings.dashboardDensity} onChange={(e) => field("dashboardDensity", e.target.value)}>
               <option value="comfortable">Comfortable</option>

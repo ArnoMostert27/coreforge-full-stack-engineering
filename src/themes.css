@@ -1,0 +1,582 @@
+/* src/themes.css
+   CoreForge command center themes.
+
+   How it works
+   - The chosen theme is stored on <html data-theme="...">  (see src/theme.js).
+   - "ember" is the original CoreForge look. Nothing in this file touches it,
+     so the default stays exactly as it was.
+   - Every other theme sets the colour variables below. The second half of
+     this file re-colours the places in the app that used fixed ember colours,
+     so they follow the active theme.
+   - Each add-on theme shows its own logo (src/theme.js picks it); Ember
+     keeps the original logo.
+
+   Load order: import this file LAST in main.jsx (after theme-glass.css). */
+
+/* ================= Shared defaults (ember values) ================= */
+:root {
+  --cf-text-strong: #ffffff;
+  --cf-accent-deep: #f04400;
+  --cf-accent-soft: #ffd59a;
+  --cf-accent-rgb: 255, 106, 0;
+  --cf-on-accent: #0e1013;
+  --cf-ink-rgb: 255, 255, 255;
+  --cf-shade-rgb: 14, 16, 20;
+  --cf-shadow-rgb: 0, 0, 0;
+  --cf-menu-bg: #15181d;
+  --cf-slash-rgb: 255, 106, 0;
+}
+
+/* ================= 2 · Arctic steel ================= */
+:root[data-theme="arctic-steel"] {
+  color-scheme: dark;
+  --cf-bg: #0a0e14;
+  --cf-surface: rgba(19, 26, 36, 0.66);
+  --cf-surface-2: rgba(31, 42, 58, 0.7);
+  --cf-inset: rgba(6, 9, 14, 0.55);
+  --cf-border: rgba(168, 212, 245, 0.09);
+  --cf-border-2: rgba(168, 212, 245, 0.16);
+  --cf-text: #eef3f9;
+  --cf-text-muted: #b3c0cf;
+  --cf-text-dim: #8798ad;
+  --cf-text-strong: #ffffff;
+  --cf-accent: #5aa9e6;
+  --cf-accent-2: #a8d4f5;
+  --cf-accent-deep: #2f7fc0;
+  --cf-accent-soft: #d6ebfb;
+  --cf-accent-rgb: 90, 169, 230;
+  --cf-on-accent: #06111c;
+  --cf-ember-deep: #2f7fc0;
+  --cf-ember-gold: #a8d4f5;
+  --cf-ok: #3fd68f;
+  --cf-warn: #ffb52e;
+  --cf-error: #ff5a5f;
+  --cf-info: #8fb8ff;
+  --cf-ink-rgb: 255, 255, 255;
+  --cf-shade-rgb: 12, 17, 24;
+  --cf-shadow-rgb: 0, 0, 0;
+  --cf-menu-bg: #131a24;
+  --cf-slash-rgb: 90, 169, 230;
+}
+
+/* ================= 3 · Blueprint ================= */
+:root[data-theme="blueprint"] {
+  color-scheme: dark;
+  --cf-bg: #0c1a2e;
+  --cf-surface: rgba(19, 38, 64, 0.68);
+  --cf-surface-2: rgba(30, 56, 92, 0.72);
+  --cf-inset: rgba(6, 14, 26, 0.55);
+  --cf-border: rgba(126, 182, 232, 0.13);
+  --cf-border-2: rgba(126, 182, 232, 0.24);
+  --cf-text: #eef5fc;
+  --cf-text-muted: #b5cbe3;
+  --cf-text-dim: #8fb2d6;
+  --cf-text-strong: #ffffff;
+  --cf-accent: #ff7a2f;
+  --cf-accent-2: #7eb6e8;
+  --cf-accent-deep: #e0561a;
+  --cf-accent-soft: #ffd2b8;
+  --cf-accent-rgb: 255, 122, 47;
+  --cf-on-accent: #0c1a2e;
+  --cf-ember-deep: #e0561a;
+  --cf-ember-gold: #ffb27a;
+  --cf-ok: #3fd68f;
+  --cf-warn: #ffc44d;
+  --cf-error: #ff5a5f;
+  --cf-info: #7eb6e8;
+  --cf-ink-rgb: 214, 232, 250;
+  --cf-shade-rgb: 10, 24, 44;
+  --cf-shadow-rgb: 2, 8, 18;
+  --cf-menu-bg: #132640;
+  --cf-slash-rgb: 126, 182, 232;
+}
+
+/* ================= 4 · Carbon racing ================= */
+:root[data-theme="carbon-racing"] {
+  color-scheme: dark;
+  --cf-bg: #0e0e10;
+  --cf-surface: rgba(24, 24, 27, 0.76);
+  --cf-surface-2: rgba(40, 40, 45, 0.76);
+  --cf-inset: rgba(6, 6, 7, 0.6);
+  --cf-border: rgba(255, 255, 255, 0.08);
+  --cf-border-2: rgba(255, 255, 255, 0.14);
+  --cf-text: #f5f5f6;
+  --cf-text-muted: #c4c4ca;
+  --cf-text-dim: #8e8e96;
+  --cf-text-strong: #ffffff;
+  --cf-accent: #e10600;
+  --cf-accent-2: #ff4d47;
+  --cf-accent-deep: #a30400;
+  --cf-accent-soft: #ffc9c7;
+  --cf-accent-rgb: 225, 6, 0;
+  --cf-on-accent: #ffffff;
+  --cf-ember-deep: #a30400;
+  --cf-ember-gold: #c9c9ce;
+  --cf-ok: #3fd68f;
+  --cf-warn: #ffb52e;
+  --cf-error: #ff3d9a;   /* magenta, so "overdue" never looks like the red accent */
+  --cf-info: #8fb8ff;
+  --cf-ink-rgb: 255, 255, 255;
+  --cf-shade-rgb: 16, 16, 18;
+  --cf-shadow-rgb: 0, 0, 0;
+  --cf-menu-bg: #18181b;
+  --cf-slash-rgb: 225, 6, 0;
+}
+
+/* ================= 5 · Royal sapphire ================= */
+:root[data-theme="royal-sapphire"] {
+  color-scheme: dark;
+  --cf-bg: #080c20;
+  --cf-surface: rgba(21, 29, 59, 0.7);
+  --cf-surface-2: rgba(33, 44, 86, 0.74);
+  --cf-inset: rgba(4, 6, 16, 0.55);
+  --cf-border: rgba(237, 241, 255, 0.09);
+  --cf-border-2: rgba(237, 241, 255, 0.16);
+  --cf-text: #edf1ff;
+  --cf-text-muted: #bcc5e4;
+  --cf-text-dim: #8b95bd;
+  --cf-text-strong: #ffffff;
+  --cf-accent: #4169e1;
+  --cf-accent-2: #d4af37;   /* gold: section labels, page titles, hovers */
+  --cf-accent-deep: #2a4fc4;
+  --cf-accent-soft: #c9d6ff;
+  --cf-accent-rgb: 65, 105, 225;
+  --cf-on-accent: #ffffff;
+  --cf-ember-deep: #2a4fc4;
+  --cf-ember-gold: #d4af37;
+  --cf-ok: #3fd68f;
+  --cf-warn: #e8b84a;
+  --cf-error: #ff5a6a;
+  --cf-info: #8fb0ff;
+  --cf-ink-rgb: 237, 241, 255;
+  --cf-shade-rgb: 10, 15, 36;
+  --cf-shadow-rgb: 0, 0, 0;
+  --cf-menu-bg: #151d3b;
+  --cf-slash-rgb: 212, 175, 55;
+}
+
+/* ================= 6 · Arctic intelligence (light) ================= */
+:root[data-theme="arctic-intelligence"] {
+  color-scheme: light;
+  --cf-bg: #e8edf2;
+  --cf-surface: rgba(255, 255, 255, 0.82);
+  --cf-surface-2: rgba(255, 255, 255, 0.95);
+  --cf-inset: rgba(243, 246, 249, 0.95);
+  --cf-border: rgba(20, 35, 52, 0.11);
+  --cf-border-2: rgba(20, 35, 52, 0.2);
+  --cf-text: #142334;
+  --cf-text-muted: #3e5166;
+  --cf-text-dim: #64748b;
+  --cf-text-strong: #0b1622;
+  --cf-accent: #0077b6;
+  --cf-accent-2: #005f92;
+  --cf-accent-deep: #005a8c;
+  --cf-accent-soft: #005a8c;
+  --cf-accent-rgb: 0, 119, 182;
+  --cf-on-accent: #ffffff;
+  --cf-ember-deep: #005a8c;
+  --cf-ember-gold: #64748b;
+  --cf-ok: #138a52;
+  --cf-warn: #b26b00;
+  --cf-error: #c93c3c;
+  --cf-info: #2563b0;
+  --cf-ink-rgb: 20, 35, 52;
+  --cf-shade-rgb: 255, 255, 255;
+  --cf-shadow-rgb: 20, 35, 52;
+  --cf-menu-bg: #ffffff;
+  --cf-slash-rgb: 0, 119, 182;
+  --cf-glass-shadow: 0 18px 40px -26px rgba(20, 35, 52, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+/* ================= 7 · Platinum executive (light) ================= */
+:root[data-theme="platinum-executive"] {
+  color-scheme: light;
+  --cf-bg: #f1f0ed;
+  --cf-surface: rgba(255, 255, 255, 0.84);
+  --cf-surface-2: rgba(255, 255, 255, 0.96);
+  --cf-inset: rgba(246, 245, 242, 0.95);
+  --cf-border: rgba(34, 37, 43, 0.11);
+  --cf-border-2: rgba(34, 37, 43, 0.2);
+  --cf-text: #22252b;
+  --cf-text-muted: #4a4f58;
+  --cf-text-dim: #7a8089;
+  --cf-text-strong: #121418;
+  --cf-accent: #927348;
+  --cf-accent-2: #74592f;
+  --cf-accent-deep: #74592f;
+  --cf-accent-soft: #6b5230;
+  --cf-accent-rgb: 146, 115, 72;
+  --cf-on-accent: #ffffff;
+  --cf-ember-deep: #74592f;
+  --cf-ember-gold: #a3a9b2;
+  --cf-ok: #1e8a57;
+  --cf-warn: #a86a12;
+  --cf-error: #b83a3a;
+  --cf-info: #3d6aa8;
+  --cf-ink-rgb: 34, 37, 43;
+  --cf-shade-rgb: 255, 255, 255;
+  --cf-shadow-rgb: 34, 37, 43;
+  --cf-menu-bg: #ffffff;
+  --cf-slash-rgb: 146, 115, 72;
+  --cf-glass-shadow: 0 18px 40px -26px rgba(34, 37, 43, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+/* ================= Finance app: follow the theme ================= */
+:root[data-theme]:not([data-theme="ember"]) .fin-shell {
+  --ember: var(--cf-accent);
+  --ember-hot: var(--cf-accent-2);
+  --ember-deep: var(--cf-accent-deep);
+  --ember-gold: var(--cf-ember-gold);
+  --in: var(--cf-ok);
+  --out: var(--cf-error);
+  --ink: var(--cf-bg);
+  --steel: var(--cf-text-dim);
+  --text: var(--cf-text);
+  --text-2: var(--cf-text-muted);
+  --glass: linear-gradient(155deg, var(--cf-surface-2), var(--cf-surface));
+  --glass-border: var(--cf-border);
+  --glass-shadow: var(--cf-glass-shadow);
+}
+
+/* ================= Backgrounds ================= */
+/* Shared for every non-ember theme: soft accent glows + steel grid + slash + decals */
+:root[data-theme]:not([data-theme="ember"]) .cf-backdrop,
+:root[data-theme]:not([data-theme="ember"]) .fin-backdrop {
+  background:
+    radial-gradient(900px 520px at 92% -10%, rgba(var(--cf-accent-rgb), 0.14), transparent 60%),
+    radial-gradient(760px 520px at 12% 112%, rgba(var(--cf-accent-rgb), 0.08), transparent 62%),
+    var(--cf-bg);
+}
+:root[data-theme]:not([data-theme="ember"]) .cf-backdrop::before,
+:root[data-theme]:not([data-theme="ember"]) .fin-backdrop::before {
+  background:
+    repeating-linear-gradient(90deg, rgba(var(--cf-ink-rgb), 0.07) 0 1px, transparent 1px 46px),
+    repeating-linear-gradient(0deg, rgba(var(--cf-ink-rgb), 0.05) 0 1px, transparent 1px 38px);
+}
+:root[data-theme]:not([data-theme="ember"]) .cf-backdrop::after,
+:root[data-theme]:not([data-theme="ember"]) .fin-backdrop::after {
+  background: linear-gradient(180deg, rgba(var(--cf-slash-rgb), 0.75), rgba(var(--cf-slash-rgb), 0.06));
+  box-shadow: 0 0 60px 10px rgba(var(--cf-slash-rgb), 0.18);
+  opacity: 0.45;
+}
+:root[data-theme]:not([data-theme="ember"]) .cf-decal {
+  background: repeating-linear-gradient(90deg, rgba(var(--cf-slash-rgb), 0.5) 0 10px, transparent 10px 24px);
+}
+
+/* Blueprint: full drawing-sheet grid, minor lines every 24px, major every 120px */
+:root[data-theme="blueprint"] .cf-backdrop,
+:root[data-theme="blueprint"] .fin-backdrop {
+  background:
+    repeating-linear-gradient(90deg, rgba(126, 182, 232, 0.10) 0 1px, transparent 1px 120px),
+    repeating-linear-gradient(0deg, rgba(126, 182, 232, 0.10) 0 1px, transparent 1px 120px),
+    repeating-linear-gradient(90deg, rgba(126, 182, 232, 0.04) 0 1px, transparent 1px 24px),
+    repeating-linear-gradient(0deg, rgba(126, 182, 232, 0.04) 0 1px, transparent 1px 24px),
+    radial-gradient(900px 600px at 50% 0%, rgba(30, 60, 100, 0.55), transparent 70%),
+    #0c1a2e;
+}
+:root[data-theme="blueprint"] .cf-backdrop::before,
+:root[data-theme="blueprint"] .fin-backdrop::before { display: none; }
+
+/* Carbon racing: subtle carbon twill + red slash + racing stripes */
+:root[data-theme="carbon-racing"] .cf-backdrop,
+:root[data-theme="carbon-racing"] .fin-backdrop {
+  background:
+    radial-gradient(ellipse at 50% 30%, transparent 40%, rgba(0, 0, 0, 0.55) 100%),
+    linear-gradient(27deg, #0f0f11 5px, transparent 5px) 0 5px,
+    linear-gradient(207deg, #0f0f11 5px, transparent 5px) 10px 0,
+    linear-gradient(27deg, #141416 5px, transparent 5px) 0 10px,
+    linear-gradient(207deg, #141416 5px, transparent 5px) 10px 5px,
+    linear-gradient(90deg, #111113 10px, transparent 10px),
+    linear-gradient(#121214 25%, #101012 25%, #101012 50%, transparent 50%, transparent 75%, #151517 75%, #151517);
+  background-color: #0e0e10;
+  background-size: 100% 100%, 20px 20px, 20px 20px, 20px 20px, 20px 20px, 20px 20px, 20px 20px;
+}
+:root[data-theme="carbon-racing"] .cf-backdrop::before,
+:root[data-theme="carbon-racing"] .fin-backdrop::before { display: none; }
+
+/* Light themes: clean paper-like background, no slash, no stripes */
+:root[data-theme="arctic-intelligence"] .cf-backdrop,
+:root[data-theme="arctic-intelligence"] .fin-backdrop {
+  background: radial-gradient(1000px 520px at 90% -10%, rgba(0, 119, 182, 0.08), transparent 60%), linear-gradient(180deg, #eef2f6 0%, #e8edf2 100%);
+}
+:root[data-theme="platinum-executive"] .cf-backdrop,
+:root[data-theme="platinum-executive"] .fin-backdrop {
+  background: radial-gradient(1000px 520px at 90% -10%, rgba(146, 115, 72, 0.07), transparent 60%), linear-gradient(180deg, #f5f4f1 0%, #f1f0ed 100%);
+}
+:root[data-theme="arctic-intelligence"] .cf-backdrop::after,
+:root[data-theme="platinum-executive"] .cf-backdrop::after,
+:root[data-theme="arctic-intelligence"] .fin-backdrop::after,
+:root[data-theme="platinum-executive"] .fin-backdrop::after,
+:root[data-theme="arctic-intelligence"] .cf-decal,
+:root[data-theme="platinum-executive"] .cf-decal { display: none; }
+:root[data-theme="arctic-intelligence"] .cf-backdrop::before,
+:root[data-theme="platinum-executive"] .cf-backdrop::before,
+:root[data-theme="arctic-intelligence"] .fin-backdrop::before,
+:root[data-theme="platinum-executive"] .fin-backdrop::before { opacity: 0.35; }
+
+/* ================= Fixed ember colours → active theme =================
+   Generated from every CoreForge stylesheet. Each rule repeats an existing
+   rule but swaps its fixed ember/white/black colours for theme variables.
+   Print layouts and the invoice paper are deliberately left alone. */
+/* ---- index.css ---- */
+:root[data-theme]:not([data-theme="ember"]) ::selection { background: rgba(var(--cf-accent-rgb), 0.35); color: var(--cf-text-strong); }
+:root[data-theme]:not([data-theme="ember"]) select option,
+:root[data-theme]:not([data-theme="ember"]) select optgroup { background: var(--cf-menu-bg); }
+:root[data-theme]:not([data-theme="ember"]) * { scrollbar-color: rgba(var(--cf-ink-rgb), 0.16) transparent; }
+:root[data-theme]:not([data-theme="ember"]) *::-webkit-scrollbar-thumb { background: rgba(var(--cf-ink-rgb), 0.14); }
+:root[data-theme]:not([data-theme="ember"]) .cf-quota { color: var(--cf-accent-soft); background: linear-gradient(135deg, rgba(var(--cf-accent-rgb), 0.18), rgba(var(--cf-accent-rgb), 0.08)); border: 1px solid rgba(var(--cf-accent-rgb), 0.45); }
+:root[data-theme]:not([data-theme="ember"]) .cf-quota svg { color: var(--cf-ember-gold); }
+:root[data-theme]:not([data-theme="ember"]) .cf-quota button { color: var(--cf-accent-soft); }
+/* ---- theme-glass.css ---- */
+:root[data-theme]:not([data-theme="ember"]) .modal-overlay { background: rgba(var(--cf-shadow-rgb), 0.72) !important; }
+:root[data-theme]:not([data-theme="ember"]) .modal-panel { background: linear-gradient(155deg, rgba(var(--cf-shade-rgb), 0.96), rgba(var(--cf-shade-rgb), 0.96)) !important; border: 1px solid rgba(var(--cf-accent-rgb), 0.3) !important; box-shadow: 0 40px 80px -20px rgba(var(--cf-shadow-rgb), 0.9), 0 0 40px -18px rgba(var(--cf-accent-rgb), 0.45), inset 0 1px 0 rgba(var(--cf-ink-rgb), 0.06); }
+:root[data-theme]:not([data-theme="ember"]) .login-panel { background: linear-gradient(155deg, rgba(var(--cf-shade-rgb), 0.8), rgba(var(--cf-shade-rgb), 0.85)) !important; box-shadow: var(--cf-glass-shadow), 0 0 50px -20px rgba(var(--cf-accent-rgb), 0.35); }
+:root[data-theme]:not([data-theme="ember"]) [class$="-new-btn"],
+:root[data-theme]:not([data-theme="ember"]) [class*="-new-btn "],
+:root[data-theme]:not([data-theme="ember"]) .modal-btn-primary,
+:root[data-theme]:not([data-theme="ember"]) [class$="-primary"]:not(.fin-btn):not(.as-btn) { background: linear-gradient(135deg, var(--cf-accent), var(--cf-accent-deep)) !important; color: var(--cf-on-accent) !important; box-shadow: 0 10px 26px -12px rgba(var(--cf-accent-rgb), 0.9), inset 0 1px 0 rgba(var(--cf-ink-rgb), 0.25); }
+/* ---- components/AppLayout.css ---- */
+:root[data-theme]:not([data-theme="ember"]) .shell-rail { background: linear-gradient(180deg, rgba(var(--cf-shade-rgb), 0.8), rgba(var(--cf-shade-rgb), 0.88)); border-right: 1px solid rgba(var(--cf-accent-rgb), 0.32); box-shadow: 1px 0 30px -8px rgba(var(--cf-accent-rgb), 0.35); }
+:root[data-theme]:not([data-theme="ember"]) .shell-rail-head { border-bottom: 1px solid rgba(var(--cf-ink-rgb), 0.06); }
+:root[data-theme]:not([data-theme="ember"]) .shell-rail-logo { filter: drop-shadow(0 0 14px rgba(var(--cf-accent-rgb), 0.25)); }
+:root[data-theme]:not([data-theme="ember"]) .shell-nav-item:hover { background: rgba(var(--cf-ink-rgb), 0.05); }
+:root[data-theme]:not([data-theme="ember"]) .shell-nav-item.is-active { color: var(--cf-text-strong); background: linear-gradient(135deg, rgba(var(--cf-accent-rgb), 0.26) 0%, rgba(var(--cf-accent-rgb), 0.12) 55%, rgba(var(--cf-ink-rgb), 0.03) 100%); box-shadow: inset 0 0 0 1px rgba(var(--cf-accent-rgb), 0.42), inset 0 1px 0 rgba(var(--cf-ink-rgb), 0.2), 0 10px 26px -14px rgba(var(--cf-accent-rgb), 0.8), 0 0 22px -10px rgba(var(--cf-accent-rgb), 0.55); }
+:root[data-theme]:not([data-theme="ember"]) .shell.is-collapsed .shell-nav-section { background: rgba(var(--cf-ink-rgb), 0.08); }
+:root[data-theme]:not([data-theme="ember"]) .shell-topbar { background: rgba(var(--cf-shade-rgb), 0.55); border-bottom: 1px solid rgba(var(--cf-ink-rgb), 0.07); }
+:root[data-theme]:not([data-theme="ember"]) .shell-icon-btn { background: rgba(var(--cf-ink-rgb), 0.04); }
+:root[data-theme]:not([data-theme="ember"]) .shell-icon-btn:hover { border-color: rgba(var(--cf-accent-rgb), 0.5); }
+:root[data-theme]:not([data-theme="ember"]) .shell-user-role { border: 1px solid rgba(var(--cf-accent-rgb), 0.5); background: rgba(var(--cf-accent-rgb), 0.08); }
+:root[data-theme]:not([data-theme="ember"]) .shell-logout { background: rgba(var(--cf-ink-rgb), 0.04); }
+:root[data-theme]:not([data-theme="ember"]) .shell-logout:hover { border-color: rgba(var(--cf-accent-rgb), 0.5); }
+:root[data-theme]:not([data-theme="ember"]) .shell-bell-badge { border: 2px solid var(--cf-bg); }
+:root[data-theme]:not([data-theme="ember"]) .shell-nav-icon-dot { border: 2px solid var(--cf-bg); }
+:root[data-theme]:not([data-theme="ember"]) .cf-toast { background: rgba(var(--cf-shade-rgb), 0.92); box-shadow: 0 12px 32px rgba(var(--cf-shadow-rgb), 0.55); }
+:root[data-theme]:not([data-theme="ember"]) .cf-toast:hover { background: rgba(var(--cf-shade-rgb), 0.95); }
+:root[data-theme]:not([data-theme="ember"]) .shell-nav-item.is-active::before { background: linear-gradient(180deg, var(--cf-ember-gold), var(--cf-accent)); box-shadow: 0 0 10px rgba(var(--cf-accent-rgb), 0.9); }
+:root[data-theme]:not([data-theme="ember"]) .shell-nav-item.is-active::after { background: linear-gradient(180deg, rgba(var(--cf-ink-rgb), 0.12), rgba(var(--cf-ink-rgb), 0) 52%); }
+:root[data-theme]:not([data-theme="ember"]) .shell-nav-item.is-active .shell-nav-icon { color: var(--cf-accent-soft); filter: drop-shadow(0 0 6px rgba(var(--cf-accent-rgb), 0.7)); }
+/* ---- components/AiPanel.css ---- */
+:root[data-theme]:not([data-theme="ember"]) .aip { background: linear-gradient(155deg, rgba(var(--cf-shade-rgb), 0.9), rgba(var(--cf-shade-rgb), 0.94)); border-left: 1px solid rgba(var(--cf-accent-rgb), 0.35); box-shadow: -24px 0 60px -24px rgba(var(--cf-shadow-rgb), 0.9), -10px 0 40px -20px rgba(var(--cf-accent-rgb), 0.35); }
+:root[data-theme]:not([data-theme="ember"]) .aip-head { border-bottom: 1px solid rgba(var(--cf-ink-rgb), 0.07); }
+:root[data-theme]:not([data-theme="ember"]) .aip-title svg { color: var(--cf-accent); }
+:root[data-theme]:not([data-theme="ember"]) .aip-budget { border: 1px solid rgba(var(--cf-ink-rgb), 0.12); }
+:root[data-theme]:not([data-theme="ember"]) .aip-icon:hover:not(:disabled) { color: var(--cf-accent); border-color: rgba(var(--cf-ink-rgb), 0.12); }
+:root[data-theme]:not([data-theme="ember"]) .aip-chip { background: rgba(var(--cf-shade-rgb), 0.5); border: 1px solid rgba(var(--cf-ink-rgb), 0.08); }
+:root[data-theme]:not([data-theme="ember"]) .aip-chip:hover:not(:disabled) { border-color: rgba(var(--cf-accent-rgb), 0.6); box-shadow: 0 0 18px -8px rgba(var(--cf-accent-rgb), 0.8); }
+:root[data-theme]:not([data-theme="ember"]) .aip-msg.role-user { background: linear-gradient(135deg, rgba(var(--cf-accent-rgb), 0.3), rgba(var(--cf-accent-rgb), 0.22)); }
+:root[data-theme]:not([data-theme="ember"]) .aip-msg.role-assistant { background: rgba(var(--cf-shade-rgb), 0.55); border: 1px solid rgba(var(--cf-ink-rgb), 0.08); }
+:root[data-theme]:not([data-theme="ember"]) .aip-typing i { background: var(--cf-accent); }
+:root[data-theme]:not([data-theme="ember"]) .aip-ask { border-top: 1px solid rgba(var(--cf-ink-rgb), 0.07); }
+:root[data-theme]:not([data-theme="ember"]) .aip-ask textarea { background: rgba(var(--cf-shade-rgb), 0.55); border: 1px solid rgba(var(--cf-ink-rgb), 0.1); }
+:root[data-theme]:not([data-theme="ember"]) .aip-ask textarea:focus { border-color: var(--cf-accent); }
+:root[data-theme]:not([data-theme="ember"]) .aip-ask button { background: linear-gradient(135deg, var(--cf-accent), var(--cf-accent-deep)); color: var(--cf-on-accent); box-shadow: 0 8px 20px -10px rgba(var(--cf-accent-rgb), 0.9); }
+:root[data-theme]:not([data-theme="ember"]) .aip-link { color: var(--cf-accent); }
+:root[data-theme]:not([data-theme="ember"]) .shell-ai-btn { border: 1px solid rgba(var(--cf-accent-rgb), 0.45); background: rgba(var(--cf-accent-rgb), 0.08); }
+:root[data-theme]:not([data-theme="ember"]) .shell-ai-btn svg { color: var(--cf-accent); }
+:root[data-theme]:not([data-theme="ember"]) .shell-ai-btn:hover,
+:root[data-theme]:not([data-theme="ember"]) .shell-ai-btn.is-open { background: rgba(var(--cf-accent-rgb), 0.16); box-shadow: 0 0 18px -6px rgba(var(--cf-accent-rgb), 0.7); }
+/* ---- components/InvoiceDocument.css ---- */
+:root[data-theme]:not([data-theme="ember"]) .inv-doc-overlay { background: rgba(var(--cf-shadow-rgb), 0.72); }
+:root[data-theme]:not([data-theme="ember"]) .inv-doc-btn-primary { color: var(--cf-on-accent); }
+:root[data-theme]:not([data-theme="ember"]) .inv-doc-btn-primary:hover { color: var(--cf-on-accent); }
+/* ---- components/MeetingMinutes.css ---- */
+:root[data-theme]:not([data-theme="ember"]) .mm-rule.is-pending { color: var(--cf-accent-soft); }
+:root[data-theme]:not([data-theme="ember"]) .mm-approve,
+:root[data-theme]:not([data-theme="ember"]) .mm-tasks-btn { background: linear-gradient(135deg, var(--cf-accent), var(--cf-accent-deep)); color: var(--cf-on-accent); }
+/* ---- components/Modal.css ---- */
+:root[data-theme]:not([data-theme="ember"]) .modal-overlay { background: rgba(var(--cf-shadow-rgb), 0.6); }
+:root[data-theme]:not([data-theme="ember"]) .modal-btn-primary { color: var(--cf-on-accent); }
+:root[data-theme]:not([data-theme="ember"]) .modal-btn-danger { color: var(--cf-on-accent); }
+/* ---- pages/Accounts.css ---- */
+:root[data-theme]:not([data-theme="ember"]) .acc-new-btn { color: var(--cf-on-accent); }
+/* ---- pages/Administration.css ---- */
+:root[data-theme]:not([data-theme="ember"]) .adm-new-btn { color: var(--cf-on-accent); }
+/* ---- pages/Announcements.css ---- */
+:root[data-theme]:not([data-theme="ember"]) .an-new-btn { color: var(--cf-on-accent); }
+:root[data-theme]:not([data-theme="ember"]) .an-ack-bar { background: rgba(var(--cf-ink-rgb), 0.07); }
+:root[data-theme]:not([data-theme="ember"]) .an-ack-bar i { background: linear-gradient(90deg, var(--cf-ember-gold), var(--cf-accent)); }
+:root[data-theme]:not([data-theme="ember"]) .an-ack-btn { background: linear-gradient(135deg, var(--cf-accent), var(--cf-accent-deep)); color: var(--cf-on-accent); box-shadow: 0 8px 20px -10px rgba(var(--cf-accent-rgb), 0.9); }
+/* ---- pages/Assistant.css ---- */
+:root[data-theme]:not([data-theme="ember"]) .as-empty-icon { background: rgba(var(--cf-accent-rgb), 0.12); }
+:root[data-theme]:not([data-theme="ember"]) .as-avatar { background: rgba(var(--cf-accent-rgb), 0.14); }
+:root[data-theme]:not([data-theme="ember"]) .as-msg.role-user .as-bubble { background: rgba(var(--cf-accent-rgb), 0.16); }
+:root[data-theme]:not([data-theme="ember"]) .as-ask button { color: var(--cf-on-accent); }
+/* ---- pages/Briefing.css ---- */
+:root[data-theme]:not([data-theme="ember"]) .br-summary { background: linear-gradient(135deg, rgba(var(--cf-accent-rgb), 0.10), rgba(var(--cf-accent-rgb), 0.02)); border: 1px solid rgba(var(--cf-accent-rgb), 0.35); }
+:root[data-theme]:not([data-theme="ember"]) .br-stat.tone-warn { border-color: rgba(var(--cf-accent-rgb), 0.45); }
+:root[data-theme]:not([data-theme="ember"]) .br-tag.tone-warn { border-color: rgba(var(--cf-accent-rgb), 0.5); }
+:root[data-theme]:not([data-theme="ember"]) .br-msg.role-user { background: rgba(var(--cf-accent-rgb), 0.16); }
+:root[data-theme]:not([data-theme="ember"]) .br-ask button { color: var(--cf-on-accent); }
+/* ---- pages/Calendar.css ---- */
+:root[data-theme]:not([data-theme="ember"]) .cal-new-btn { color: var(--cf-on-accent); }
+:root[data-theme]:not([data-theme="ember"]) .cal-event.type-coreforge { background: rgba(var(--cf-accent-rgb), 0.1); }
+:root[data-theme]:not([data-theme="ember"]) .lg-coreforge { background: rgba(var(--cf-accent-rgb), 0.3); }
+:root[data-theme]:not([data-theme="ember"]) .cal-answer { background: rgba(var(--cf-ink-rgb), 0.03); }
+:root[data-theme]:not([data-theme="ember"]) .cal-answer.is-needed { border-color: rgba(var(--cf-accent-rgb), 0.55); background: linear-gradient(135deg, rgba(var(--cf-accent-rgb), 0.14), rgba(var(--cf-accent-rgb), 0.03)); }
+/* ---- pages/Chat.css ---- */
+:root[data-theme]:not([data-theme="ember"]) .chat-seed-btn { color: var(--cf-on-accent); }
+:root[data-theme]:not([data-theme="ember"]) .chat-msg.is-mention { background: rgba(var(--cf-accent-rgb), 0.07); }
+:root[data-theme]:not([data-theme="ember"]) .chat-mention.is-me { background: rgba(var(--cf-accent-rgb), 0.15); }
+:root[data-theme]:not([data-theme="ember"]) .chat-send { color: var(--cf-on-accent); }
+:root[data-theme]:not([data-theme="ember"]) .chat-suggest { box-shadow: 0 8px 24px rgba(var(--cf-shadow-rgb), 0.4); }
+:root[data-theme]:not([data-theme="ember"]) .chat-unread-count { color: var(--cf-on-accent); }
+/* ---- pages/Clients.css ---- */
+:root[data-theme]:not([data-theme="ember"]) .clients-new-btn { color: var(--cf-on-accent); }
+/* ---- pages/Contracts.css ---- */
+:root[data-theme]:not([data-theme="ember"]) .ct-new-btn { color: var(--cf-on-accent); }
+/* ---- pages/Decisions.css ---- */
+:root[data-theme]:not([data-theme="ember"]) .dec-new-btn { color: var(--cf-on-accent); }
+/* ---- pages/Deployments.css ---- */
+:root[data-theme]:not([data-theme="ember"]) .dep-new-btn { color: var(--cf-on-accent); }
+/* ---- pages/DocumentTemplates.css ---- */
+:root[data-theme]:not([data-theme="ember"]) .dt-btn-primary { color: var(--cf-on-accent); }
+:root[data-theme]:not([data-theme="ember"]) .dt-thumb-hover { background: rgba(var(--cf-shade-rgb), 0.85); }
+/* ---- pages/Documentation.css ---- */
+:root[data-theme]:not([data-theme="ember"]) .doc-new-btn { color: var(--cf-on-accent); }
+/* ---- pages/Improvements.css ---- */
+:root[data-theme]:not([data-theme="ember"]) .ii-new-btn { color: var(--cf-on-accent); }
+:root[data-theme]:not([data-theme="ember"]) .ii-review.is-today { background: rgba(var(--cf-accent-rgb), 0.08); }
+/* ---- pages/Invoices.css ---- */
+:root[data-theme]:not([data-theme="ember"]) .inv-new-btn { color: var(--cf-on-accent); }
+/* ---- pages/Login.css ---- */
+:root[data-theme]:not([data-theme="ember"]) .login-button { color: var(--cf-on-accent); }
+:root[data-theme]:not([data-theme="ember"]) .login-logo { filter: drop-shadow(0 0 16px rgba(var(--cf-accent-rgb), 0.3)); }
+:root[data-theme]:not([data-theme="ember"]) .login-button { background: linear-gradient(135deg, var(--cf-accent), var(--cf-accent-deep)) !important; color: var(--cf-on-accent) !important; box-shadow: 0 12px 30px -12px rgba(var(--cf-accent-rgb), 0.9), inset 0 1px 0 rgba(var(--cf-ink-rgb), 0.3); }
+/* ---- pages/Meetings.css ---- */
+:root[data-theme]:not([data-theme="ember"]) .mt-new-btn { color: var(--cf-on-accent); }
+:root[data-theme]:not([data-theme="ember"]) .mt-minutes-count { color: var(--cf-on-accent); }
+/* ---- pages/Milestones.css ---- */
+:root[data-theme]:not([data-theme="ember"]) .ms-new-btn { color: var(--cf-on-accent); }
+/* ---- pages/MonthlyReview.css ---- */
+:root[data-theme]:not([data-theme="ember"]) .mr-btn { background: rgba(var(--cf-ink-rgb), 0.04); }
+:root[data-theme]:not([data-theme="ember"]) .mr-btn.primary { background: linear-gradient(135deg, var(--cf-accent), var(--cf-accent-deep)); color: var(--cf-on-accent); box-shadow: 0 10px 26px -12px rgba(var(--cf-accent-rgb), 0.9); }
+:root[data-theme]:not([data-theme="ember"]) .mr-count { background: rgba(var(--cf-ink-rgb), 0.07); }
+:root[data-theme]:not([data-theme="ember"]) .mr-ai { border-color: rgba(var(--cf-accent-rgb), 0.4); }
+/* ---- pages/Notifications.css ---- */
+:root[data-theme]:not([data-theme="ember"]) .ntf-tab-count { color: var(--cf-on-accent); }
+/* ---- pages/Payments.css ---- */
+:root[data-theme]:not([data-theme="ember"]) .pay-new-btn { color: var(--cf-on-accent); }
+/* ---- pages/Projects.css ---- */
+:root[data-theme]:not([data-theme="ember"]) .projects-new-btn { color: var(--cf-on-accent); }
+/* ---- pages/Rates.css ---- */
+:root[data-theme]:not([data-theme="ember"]) .rt-btn { background: rgba(var(--cf-ink-rgb), 0.04); }
+:root[data-theme]:not([data-theme="ember"]) .rt-btn:hover:not(:disabled) { border-color: rgba(var(--cf-accent-rgb), 0.5); }
+:root[data-theme]:not([data-theme="ember"]) .rt-btn.is-primary { background: linear-gradient(135deg, rgba(var(--cf-accent-rgb), 0.9), rgba(var(--cf-accent-rgb), 0.85)); border-color: rgba(var(--cf-accent-rgb), 0.8); color: var(--cf-on-accent); }
+:root[data-theme]:not([data-theme="ember"]) .rt-btn.is-primary:hover:not(:disabled) { color: var(--cf-on-accent); }
+:root[data-theme]:not([data-theme="ember"]) .rt-icon { background: rgba(var(--cf-ink-rgb), 0.03); }
+:root[data-theme]:not([data-theme="ember"]) .rt-icon:hover { border-color: rgba(var(--cf-accent-rgb), 0.4); }
+:root[data-theme]:not([data-theme="ember"]) .rt-tab.is-active { color: var(--cf-text-strong); background: linear-gradient(135deg, rgba(var(--cf-accent-rgb), 0.28), rgba(var(--cf-accent-rgb), 0.08)); border-color: rgba(var(--cf-accent-rgb), 0.45); box-shadow: inset 0 1px 0 rgba(var(--cf-ink-rgb), 0.08); }
+:root[data-theme]:not([data-theme="ember"]) .rt-sheet-card:hover { border-color: rgba(var(--cf-accent-rgb), 0.35); }
+:root[data-theme]:not([data-theme="ember"]) .rt-sheet-icon { background: rgba(var(--cf-accent-rgb), 0.1); border: 1px solid rgba(var(--cf-accent-rgb), 0.3); }
+:root[data-theme]:not([data-theme="ember"]) .rt-filter button { background: rgba(var(--cf-ink-rgb), 0.03); }
+:root[data-theme]:not([data-theme="ember"]) .rt-filter button.is-active { color: var(--cf-text-strong); border-color: rgba(var(--cf-accent-rgb), 0.55); background: rgba(var(--cf-accent-rgb), 0.16); }
+:root[data-theme]:not([data-theme="ember"]) .rt-table tbody tr:hover td { background: rgba(var(--cf-ink-rgb), 0.02); }
+:root[data-theme]:not([data-theme="ember"]) .rt-pill.bill-company { border-color: rgba(var(--cf-accent-rgb), 0.45); background: rgba(var(--cf-accent-rgb), 0.08); }
+:root[data-theme]:not([data-theme="ember"]) .rt-overlay { background: rgba(var(--cf-shade-rgb), 0.66); }
+:root[data-theme]:not([data-theme="ember"]) .rt-modal { background: rgba(var(--cf-shade-rgb), 0.92); box-shadow: 0 30px 80px rgba(var(--cf-shadow-rgb), 0.55); }
+:root[data-theme]:not([data-theme="ember"]) .rt-modal input:focus,
+:root[data-theme]:not([data-theme="ember"]) .rt-modal select:focus,
+:root[data-theme]:not([data-theme="ember"]) .rt-modal textarea:focus { border-color: rgba(var(--cf-accent-rgb), 0.6); }
+:root[data-theme]:not([data-theme="ember"]) .rc-doc { background: rgba(var(--cf-shade-rgb), 0.94); box-shadow: 0 30px 80px rgba(var(--cf-shadow-rgb), 0.55); background-image: linear-gradient(135deg, rgba(var(--cf-accent-rgb), 0.07), transparent 40%); }
+:root[data-theme]:not([data-theme="ember"]) .rc-table th { background: rgba(var(--cf-ink-rgb), 0.03); }
+:root[data-theme]:not([data-theme="ember"]) .rc-rec { border: 1px solid rgba(var(--cf-accent-rgb), 0.45); background: linear-gradient(135deg, rgba(var(--cf-accent-rgb), 0.14), rgba(var(--cf-accent-rgb), 0.03)); }
+:root[data-theme]:not([data-theme="ember"]) .rc-rec-opt { border-top: 1px dashed rgba(var(--cf-accent-rgb), 0.35); }
+/* ---- pages/RulesOfEngagement.css ---- */
+:root[data-theme]:not([data-theme="ember"]) .roe-principle { background: rgba(var(--cf-accent-rgb), 0.08); }
+/* ---- pages/Search.css ---- */
+:root[data-theme]:not([data-theme="ember"]) .srch-btn { color: var(--cf-on-accent); }
+/* ---- pages/Security.css ---- */
+:root[data-theme]:not([data-theme="ember"]) .sec-new-btn { color: var(--cf-on-accent); }
+/* ---- pages/Settings.css ---- */
+:root[data-theme]:not([data-theme="ember"]) .set-save-btn { color: var(--cf-on-accent); }
+/* ---- pages/Tasks.css ---- */
+:root[data-theme]:not([data-theme="ember"]) .tasks-new-btn { color: var(--cf-on-accent); }
+:root[data-theme]:not([data-theme="ember"]) .tasks-comms-count { color: var(--cf-on-accent); }
+/* ---- pages/Workload.css ---- */
+:root[data-theme]:not([data-theme="ember"]) .wl-btn { background: rgba(var(--cf-ink-rgb), 0.04); }
+:root[data-theme]:not([data-theme="ember"]) .wl-btn:hover:not(:disabled) { border-color: rgba(var(--cf-accent-rgb), 0.5); }
+:root[data-theme]:not([data-theme="ember"]) .wl-avatar { background: rgba(var(--cf-ink-rgb), 0.06); }
+:root[data-theme]:not([data-theme="ember"]) .wl-meter { background: rgba(var(--cf-ink-rgb), 0.06); }
+:root[data-theme]:not([data-theme="ember"]) .wl-meter i.tone-warn { background: linear-gradient(90deg, var(--cf-ember-gold), var(--cf-accent)); }
+/* ---- finance/styles/finance.css ---- */
+:root[data-theme]:not([data-theme="ember"]) .fin-rail { background: linear-gradient(180deg, rgba(var(--cf-shade-rgb), 0.82), rgba(var(--cf-shade-rgb), 0.9)); border-right: 1px solid rgba(var(--cf-accent-rgb), 0.35); box-shadow: 1px 0 30px -6px rgba(var(--cf-accent-rgb), 0.35); }
+:root[data-theme]:not([data-theme="ember"]) .fin-collapse:hover { background: rgba(var(--cf-ink-rgb), 0.04); }
+:root[data-theme]:not([data-theme="ember"]) .fin-logo { filter: drop-shadow(0 0 16px rgba(var(--cf-accent-rgb), 0.28)); }
+:root[data-theme]:not([data-theme="ember"]) .fin-back { border: 1px solid rgba(var(--cf-accent-rgb), 0.5); background: rgba(var(--cf-accent-rgb), 0.06); }
+:root[data-theme]:not([data-theme="ember"]) .fin-back:hover { background: rgba(var(--cf-accent-rgb), 0.14); box-shadow: 0 0 20px -6px rgba(var(--cf-accent-rgb), 0.6); }
+:root[data-theme]:not([data-theme="ember"]) .fin-nav-item:hover { background: rgba(var(--cf-ink-rgb), 0.05); }
+:root[data-theme]:not([data-theme="ember"]) .fin-nav-item.is-active { color: var(--cf-text-strong); background: linear-gradient(135deg, rgba(var(--cf-accent-rgb), 0.26) 0%, rgba(var(--cf-accent-rgb), 0.12) 55%, rgba(var(--cf-ink-rgb), 0.03) 100%); box-shadow: inset 0 0 0 1px rgba(var(--cf-accent-rgb), 0.42), inset 0 1px 0 rgba(var(--cf-ink-rgb), 0.2), 0 10px 26px -14px rgba(var(--cf-accent-rgb), 0.8), 0 0 22px -10px rgba(var(--cf-accent-rgb), 0.55); }
+:root[data-theme]:not([data-theme="ember"]) .fin-online { border-top: 1px solid rgba(var(--cf-ink-rgb), 0.06); }
+:root[data-theme]:not([data-theme="ember"]) .fin-title { text-shadow: 0 2px 24px rgba(var(--cf-shadow-rgb), 0.6); }
+:root[data-theme]:not([data-theme="ember"]) .fin-admin-avatar { border: 1px solid rgba(var(--cf-ink-rgb), 0.12); }
+:root[data-theme]:not([data-theme="ember"]) .fin-tab:hover { background: rgba(var(--cf-ink-rgb), 0.05); }
+:root[data-theme]:not([data-theme="ember"]) .fin-tab.is-active { color: var(--cf-text-strong); background: rgba(var(--cf-accent-rgb), 0.14); border-color: rgba(var(--cf-accent-rgb), 0.55); box-shadow: 0 0 18px -6px rgba(var(--cf-accent-rgb), 0.7); }
+:root[data-theme]:not([data-theme="ember"]) .fin-footer { border-top: 1px solid rgba(var(--cf-accent-rgb), 0.22); background: rgba(var(--cf-shade-rgb), 0.6); }
+:root[data-theme]:not([data-theme="ember"]) .fin-btn { border: 1px solid rgba(var(--cf-ink-rgb), 0.12); background: rgba(var(--cf-ink-rgb), 0.04); }
+:root[data-theme]:not([data-theme="ember"]) .fin-btn:hover:not(:disabled) { border-color: rgba(var(--cf-accent-rgb), 0.6); color: var(--cf-text-strong); box-shadow: 0 0 18px -6px rgba(var(--cf-accent-rgb), 0.6); }
+:root[data-theme]:not([data-theme="ember"]) .fin-btn.primary { color: var(--cf-on-accent); box-shadow: 0 12px 30px -12px rgba(var(--cf-accent-rgb), 0.9), inset 0 1px 0 rgba(var(--cf-ink-rgb), 0.3); }
+:root[data-theme]:not([data-theme="ember"]) .fin-btn.primary:hover:not(:disabled) { box-shadow: 0 14px 34px -10px rgba(var(--cf-accent-rgb), 1), inset 0 1px 0 rgba(var(--cf-ink-rgb), 0.3); }
+:root[data-theme]:not([data-theme="ember"]) .fin-icon-btn:hover:not(:disabled) { border-color: rgba(var(--cf-ink-rgb), 0.12); }
+:root[data-theme]:not([data-theme="ember"]) .fin-input { background: rgba(var(--cf-shade-rgb), 0.55); border: 1px solid rgba(var(--cf-ink-rgb), 0.1); }
+:root[data-theme]:not([data-theme="ember"]) .fin-input:focus { box-shadow: 0 0 0 3px rgba(var(--cf-accent-rgb), 0.18); }
+:root[data-theme]:not([data-theme="ember"]) .fin-subform { border: 1px dashed rgba(var(--cf-accent-rgb), 0.35); background: rgba(var(--cf-accent-rgb), 0.03); }
+:root[data-theme]:not([data-theme="ember"]) .fin-segment { background: rgba(var(--cf-shade-rgb), 0.55); border: 1px solid rgba(var(--cf-ink-rgb), 0.08); }
+:root[data-theme]:not([data-theme="ember"]) .fin-segment-btn.is-active { color: var(--cf-on-accent); box-shadow: 0 6px 16px -8px rgba(var(--cf-accent-rgb), 0.9); }
+:root[data-theme]:not([data-theme="ember"]) .fin-pill { background: rgba(var(--cf-ink-rgb), 0.04); border: 1px solid rgba(var(--cf-ink-rgb), 0.12); }
+:root[data-theme]:not([data-theme="ember"]) .fin-count { background: rgba(var(--cf-accent-rgb), 0.18); color: var(--cf-accent-soft); }
+:root[data-theme]:not([data-theme="ember"]) .fin-card-head { border-bottom: 1px solid rgba(var(--cf-ink-rgb), 0.06); }
+:root[data-theme]:not([data-theme="ember"]) .fin-stat-sub { border-top: 1px solid rgba(var(--cf-ink-rgb), 0.06); }
+:root[data-theme]:not([data-theme="ember"]) .fin-row { border-top: 1px solid rgba(var(--cf-ink-rgb), 0.06); }
+:root[data-theme]:not([data-theme="ember"]) .fin-acc-hero { border-bottom: 1px solid rgba(var(--cf-ink-rgb), 0.06); }
+:root[data-theme]:not([data-theme="ember"]) .fin-acc-row { border-top: 1px solid rgba(var(--cf-ink-rgb), 0.06); }
+:root[data-theme]:not([data-theme="ember"]) .fin-table th { border-bottom: 1px solid rgba(var(--cf-ink-rgb), 0.08); }
+:root[data-theme]:not([data-theme="ember"]) .fin-table td { border-bottom: 1px solid rgba(var(--cf-ink-rgb), 0.05); }
+:root[data-theme]:not([data-theme="ember"]) .fin-table tbody tr:hover td { background: rgba(var(--cf-ink-rgb), 0.025); }
+:root[data-theme]:not([data-theme="ember"]) .fin-table tr.is-reversal td { background: rgba(var(--cf-accent-rgb), 0.04); }
+:root[data-theme]:not([data-theme="ember"]) .fin-table tr.is-total td { border-top: 1px solid rgba(var(--cf-accent-rgb), 0.35); }
+:root[data-theme]:not([data-theme="ember"]) .fin-budget { border-top: 1px solid rgba(var(--cf-ink-rgb), 0.05); }
+:root[data-theme]:not([data-theme="ember"]) .fin-bar { background: rgba(var(--cf-ink-rgb), 0.06); }
+:root[data-theme]:not([data-theme="ember"]) .fin-bar-fill.level-warn { box-shadow: 0 0 10px rgba(var(--cf-accent-rgb), 0.6); }
+:root[data-theme]:not([data-theme="ember"]) .fin-up-row { border-top: 1px solid rgba(var(--cf-ink-rgb), 0.05); }
+:root[data-theme]:not([data-theme="ember"]) .fin-chart-bar.out { background: linear-gradient(180deg, var(--cf-accent-2), #e5484d); }
+:root[data-theme]:not([data-theme="ember"]) .fin-split-item { background: rgba(var(--cf-shade-rgb), 0.45); border: 1px solid rgba(var(--cf-ink-rgb), 0.06); }
+:root[data-theme]:not([data-theme="ember"]) .fin-export:hover:not(:disabled) { border-color: rgba(var(--cf-accent-rgb), 0.6); box-shadow: var(--glass-shadow), 0 0 26px -8px rgba(var(--cf-accent-rgb), 0.6); }
+:root[data-theme]:not([data-theme="ember"]) .fin-cat-row { border-top: 1px solid rgba(var(--cf-ink-rgb), 0.05); }
+:root[data-theme]:not([data-theme="ember"]) .fin-lock-row { border-top: 1px solid rgba(var(--cf-ink-rgb), 0.05); }
+:root[data-theme]:not([data-theme="ember"]) .fin-modal-overlay { background: rgba(var(--cf-shadow-rgb), 0.7); }
+:root[data-theme]:not([data-theme="ember"]) .fin-modal { border-color: rgba(var(--cf-accent-rgb), 0.3); box-shadow: 0 40px 80px -20px rgba(var(--cf-shadow-rgb), 0.9), 0 0 40px -16px rgba(var(--cf-accent-rgb), 0.45), inset 0 1px 0 rgba(var(--cf-ink-rgb), 0.06); background: linear-gradient(155deg, rgba(var(--cf-shade-rgb), 0.94), rgba(var(--cf-shade-rgb), 0.94)); }
+:root[data-theme]:not([data-theme="ember"]) .fin-modal-head { border-bottom: 1px solid rgba(var(--cf-ink-rgb), 0.07); }
+:root[data-theme]:not([data-theme="ember"]) .fin-ai-panel { background: linear-gradient(155deg, rgba(var(--cf-shade-rgb), 0.92), rgba(var(--cf-shade-rgb), 0.94)); border-left: 1px solid rgba(var(--cf-accent-rgb), 0.35); box-shadow: -16px 0 40px -18px rgba(var(--cf-accent-rgb), 0.45); }
+:root[data-theme]:not([data-theme="ember"]) .fin-ai-panel-head { border-bottom: 1px solid rgba(var(--cf-ink-rgb), 0.07); }
+:root[data-theme]:not([data-theme="ember"]) .fin-ai-panel-head svg { filter: drop-shadow(0 0 6px rgba(var(--cf-accent-rgb), 0.8)); }
+:root[data-theme]:not([data-theme="ember"]) .fin-ai-meter { border-bottom: 1px solid rgba(var(--cf-ink-rgb), 0.06); }
+:root[data-theme]:not([data-theme="ember"]) .fin-chip { background: rgba(var(--cf-shade-rgb), 0.5); border: 1px solid rgba(var(--cf-ink-rgb), 0.08); }
+:root[data-theme]:not([data-theme="ember"]) .fin-chip:hover:not(:disabled) { border-color: rgba(var(--cf-accent-rgb), 0.6); box-shadow: 0 0 18px -8px rgba(var(--cf-accent-rgb), 0.8); }
+:root[data-theme]:not([data-theme="ember"]) .fin-ai-msg.role-user { background: linear-gradient(135deg, rgba(var(--cf-accent-rgb), 0.3), rgba(var(--cf-accent-rgb), 0.25)); }
+:root[data-theme]:not([data-theme="ember"]) .fin-ai-msg.role-assistant { background: rgba(var(--cf-shade-rgb), 0.5); border: 1px solid rgba(var(--cf-ink-rgb), 0.08); }
+:root[data-theme]:not([data-theme="ember"]) .fin-ai-ask { border-top: 1px solid rgba(var(--cf-ink-rgb), 0.07); }
+:root[data-theme]:not([data-theme="ember"]) .fin-ai-ask textarea { background: rgba(var(--cf-shade-rgb), 0.55); border: 1px solid rgba(var(--cf-ink-rgb), 0.1); }
+:root[data-theme]:not([data-theme="ember"]) .fin-ai-ask button { color: var(--cf-on-accent); box-shadow: 0 8px 20px -10px rgba(var(--cf-accent-rgb), 0.9); }
+:root[data-theme]:not([data-theme="ember"]) .fin-denied { background: radial-gradient(600px 400px at 50% 30%, rgba(var(--cf-accent-rgb), 0.15), transparent 70%), var(--cf-bg); }
+:root[data-theme]:not([data-theme="ember"]) .fin-denied svg { color: var(--cf-accent); }
+:root[data-theme]:not([data-theme="ember"]) .fin-denied .fin-btn { background: linear-gradient(135deg, var(--cf-accent), var(--cf-accent-deep)); color: var(--cf-on-accent); }
+@media (max-width: 860px) {
+  :root[data-theme]:not([data-theme="ember"]) .fin-rail { border-bottom: 1px solid rgba(var(--cf-accent-rgb), 0.35); }
+}
+:root[data-theme]:not([data-theme="ember"]) .fin-nav-item.is-active::before { background: linear-gradient(180deg, var(--cf-ember-gold), var(--cf-accent)); box-shadow: 0 0 10px rgba(var(--cf-accent-rgb), 0.9); }
+:root[data-theme]:not([data-theme="ember"]) .fin-nav-item.is-active::after { background: linear-gradient(180deg, rgba(var(--cf-ink-rgb), 0.12), rgba(var(--cf-ink-rgb), 0) 52%); }
+:root[data-theme]:not([data-theme="ember"]) .fin-nav-item.is-active svg { color: var(--cf-accent-soft); filter: drop-shadow(0 0 6px rgba(var(--cf-accent-rgb), 0.7)); }
+
+/* ================= Final overrides (must come after the generated rules) ================= */
+/* Theme logos: the artwork has its own glow, so no extra drop-shadow */
+:root[data-theme]:not([data-theme="ember"]) .shell-rail-logo.is-themed,
+:root[data-theme]:not([data-theme="ember"]) .fin-logo.is-themed,
+:root[data-theme]:not([data-theme="ember"]) .login-logo.is-themed { filter: none; border-radius: 10px; }
+:root[data-theme]:not([data-theme="ember"]) .shell-rail-logo.is-themed { width: 156px; }
+:root[data-theme]:not([data-theme="ember"]) .shell.is-collapsed .shell-rail-logo.is-themed { width: 42px; }
+
+/* Light themes: no heavy text shadows; page titles in the accent colour */
+:root[data-theme="arctic-intelligence"]:not([data-theme="ember"]) .fin-title,
+:root[data-theme="platinum-executive"]:not([data-theme="ember"]) .fin-title { text-shadow: none; }
+:root[data-theme="arctic-intelligence"]:not([data-theme="ember"]) .page-title,
+:root[data-theme="platinum-executive"]:not([data-theme="ember"]) .page-title { color: var(--cf-accent) !important; }

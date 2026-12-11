@@ -12,6 +12,7 @@ import TransactionForm from "../components/TransactionForm";
 import FinanceAi from "../components/FinanceAi";
 import QuotaBanner from "../../components/QuotaBanner";
 import logo from "../../assets/coreforge-logo-finance.png";
+import { useThemeLogo } from "../../theme";
 import "../styles/finance.css";
 
 function initials(name) {
@@ -24,6 +25,7 @@ function FinanceLayout({ section = "dashboard", tab, title, actions, children })
   const [newTx, setNewTx] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  const themeLogo = useThemeLogo(); // null on Ember → original logo
   const actor = fin?.actor || {};
   const current = SECTIONS.find((s) => s.key === section);
   const main = SECTIONS.filter((s) => s.key !== "settings");
@@ -39,7 +41,7 @@ function FinanceLayout({ section = "dashboard", tab, title, actions, children })
             {collapsed ? <ChevronsRight size={16} /> : <ChevronsLeft size={16} />}
           </button>
           <Link to="/finance" className="fin-logo-link" aria-label="Finance dashboard">
-            <img src={logo} alt="Core Forge — We build. You grow." className="fin-logo" />
+            <img src={themeLogo ? (collapsed ? themeLogo.mark : themeLogo.logo) : logo} alt="Core Forge — We build. You grow." className={"fin-logo" + (themeLogo ? " is-themed" : "")} />
           </Link>
         </div>
 
