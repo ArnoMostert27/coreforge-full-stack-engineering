@@ -18,6 +18,7 @@ import { visibleForRole } from "../permissions";
 import { initials } from "../utils/people";
 import AiPanel from "./AiPanel";
 import { useThemeLogo } from "../theme";
+import { runDailyDoneTaskCleanup } from "../services/taskService";
 import QuotaBanner from "./QuotaBanner";
 import logo from "../assets/coreforge-logo-finance.png";
 import mark from "../assets/coreforge-mark.png";
@@ -71,6 +72,11 @@ function AppLayout({ children }) {
   const toasts = notifications?.toasts || [];
 
   const role = profile?.role || "admin";
+
+  // Done tasks are deleted 30 days after completion. Runs once a day, admins only.
+  useEffect(() => {
+    if (profile?.role === "admin") runDailyDoneTaskCleanup(profile.fullName || profile.displayName || user?.email);
+  }, [profile?.role, profile?.fullName, profile?.displayName, user?.email]);
 
   const handleLogout = async () => {
     try {

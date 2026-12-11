@@ -1,6 +1,7 @@
 // src/pages/Kanban.jsx
 // V2: every move raises an in-house notification and is logged in the task's
 // Comms thread. The speech-bubble on a card opens that thread.
+// Done cards show how many days are left before they are deleted (30 days).
 
 import { useState, useEffect, useMemo } from "react";
 import { MessageSquareText } from "lucide-react";
@@ -9,7 +10,7 @@ import TaskComms from "../components/TaskComms";
 import { useActor } from "../hooks/useActor";
 import { notify } from "../services/activityService";
 import { logStatusChange } from "../services/taskCommService";
-import { listTasks, updateTaskStatus } from "../services/taskService";
+import { listTasks, updateTaskStatus, doneDaysLeft, DONE_RETENTION_DAYS } from "../services/taskService";
 import { listProjects } from "../services/projectService";
 import { listUsers } from "../services/userService";
 import { toDisplay } from "../utils/dates";
@@ -117,7 +118,7 @@ function Kanban() {
 
     // Optimistic move.
     setTasks((prev) =>
-      prev.map((t) => (t.id === taskId ? { ...t, status: columnKey } : t))
+      prev.map((t) => (t.id === taskId ? { ...t, status: columnKey, completedAt: columnKey === "done" ? new Date() : null } : t))
     );
 
     try {
@@ -186,7 +187,10 @@ function Kanban() {
                 onDrop={(e) => handleDrop(e, col.key)}
               >
                 <div className="kanban-column-head">
-                  <span className="kanban-column-title">{col.label}</span>
+                  <span className="kanban-column-title">
+                    {col.label}
+                    {col.key === "done" && <span className="kanban-column-note">Auto-deletes after {DONE_RETENTION_DAYS} days</span>}
+                  </span>
                   <span className="kanban-column-count">
                     {columnTasks.length}
                   </span>
@@ -246,6 +250,12 @@ function Kanban() {
                         {t.dueDate && (
                           <div className="kanban-card-due">
                             {toDisplay(t.dueDate)}
+                          </div>
+                        )}
+
+                        {t.status === "done" && (
+                          <div className={"kanban-card-expiry" + (doneDaysLeft(t) <= 3 ? " is-soon" : "")}>
+                            {doneDaysLeft(t) === 0 ? "Deletes today" : `Deletes in ${doneDaysLeft(t)} day${doneDaysLeft(t) === 1 ? "" : "s"}`}
                           </div>
                         )}
                       </div>
