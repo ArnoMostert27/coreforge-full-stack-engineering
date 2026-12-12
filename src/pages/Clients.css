@@ -164,3 +164,35 @@
   color: var(--cf-error);
   border-color: var(--cf-error);
 }
+
+/* Export buttons */
+.clients-head-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--cf-space-2);
+}
+
+.clients-export-btn {
+  background: transparent;
+  color: var(--cf-text-muted);
+  border: 1px solid var(--cf-border-2);
+  border-radius: var(--cf-radius-sm);
+  padding: 7px 12px;
+  font-family: var(--cf-font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  cursor: pointer;
+}
+
+.clients-export-btn:hover:not(:disabled) {
+  color: var(--cf-text);
+  border-color: var(--cf-accent);
+}
+
+.clients-export-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+

@@ -1,4 +1,6 @@
 // src/pages/Clients.jsx
+// Export CSV / Export PDF download every client with their contracts and
+// linked projects (read-only — nothing is changed or deleted).
 
 import { useState, useEffect } from "react";
 import AppLayout from "../components/AppLayout";
@@ -9,6 +11,7 @@ import {
   updateClient,
   deleteClient,
 } from "../services/clientService";
+import { buildClientExport, exportClientsCsv, exportClientsPdf } from "../utils/clientExport";
 import "../components/Modal.css";
 import "./Clients.css";
 
@@ -38,6 +41,8 @@ function Clients() {
 
   const [clients, setClients] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [exporting, setExporting] = useState("");
+  const [exportError, setExportError] = useState("");
   const [error, setError] = useState("");
 
   const [modalMode, setModalMode] = useState(null);
@@ -149,14 +154,38 @@ function Clients() {
     }
   }
 
+  async function handleExport(kind) {
+    setExporting(kind);
+    setExportError("");
+    try {
+      const rows = await buildClientExport();
+      if (kind === "csv") exportClientsCsv(rows);
+      else exportClientsPdf(rows);
+    } catch (err) {
+      console.error(err);
+      setExportError("Could not export clients. " + (err.message || ""));
+    } finally {
+      setExporting("");
+    }
+  }
+
   return (
     <AppLayout>
       <div className="clients-head">
         <div className="page-title">Clients</div>
-        <button className="clients-new-btn" onClick={openCreate}>
-          New Client
-        </button>
+        <div className="clients-head-actions">
+          <button className="clients-export-btn" onClick={() => handleExport("csv")} disabled={!!exporting || clients.length === 0}>
+            {exporting === "csv" ? "Exporting…" : "Export CSV"}
+          </button>
+          <button className="clients-export-btn" onClick={() => handleExport("pdf")} disabled={!!exporting || clients.length === 0}>
+            {exporting === "pdf" ? "Exporting…" : "Export PDF"}
+          </button>
+          <button className="clients-new-btn" onClick={openCreate}>
+            New Client
+          </button>
+        </div>
       </div>
+      {exportError && <div className="clients-status clients-error">{exportError}</div>}
 
       {loading && <div className="clients-status">Loading clients…</div>}
       {error && <div className="clients-status clients-error">{error}</div>}
