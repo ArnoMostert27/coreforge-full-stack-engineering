@@ -12,6 +12,7 @@ export function useActor() {
   const uid = user?.uid || null;
   const email = emailKey(user?.email);
   const name = profile?.fullName || profile?.displayName || email.split("@")[0] || "Someone";
-  const role = profile?.role || "admin";
+  // No role on record (or the profile failed to load) = normal user, never admin.
+  const role = profile?.role || "developer";
   return useMemo(() => ({ uid, email, name, role }), [uid, email, name, role]);
 }

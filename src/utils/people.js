@@ -6,6 +6,14 @@
 // creates users/{auth.uid}. The same person can therefore exist twice; email
 // is the one value both records share. Notifications, calendar approvals and
 // chat mentions all use email as the key.
+//
+// Leaving / joining (Dec 2026):
+//   • Someone leaves → set ANY of their records to "Inactive" in Administration
+//     (or delete their records). One inactive record removes that email from
+//     the whole team directory: chat @mentions, mention emails, approvals,
+//     workload, etc. — even if a second, older record still says "active".
+//   • Someone joins → they show up automatically once they have an active
+//     record. Nothing in chat needs editing.
 
 export function emailKey(value) {
   return String(value || "").trim().toLowerCase();
@@ -36,14 +44,26 @@ function nameScore(u) {
   return 2;
 }
 
+// Emails that have at least one record marked inactive.
+// Inactive wins over active, so a leaver can't linger through a duplicate record.
+export function inactiveEmails(users) {
+  const out = new Set();
+  (users || []).forEach((u) => {
+    const key = emailKey(u.email);
+    if (key && !isActive(u)) out.add(key);
+  });
+  return out;
+}
+
 // Collapse duplicate user records into one entry per email.
-// Returns [{ email, name, role, ids: [docIds] }] for ACTIVE members, sorted by name.
+// Returns [{ email, name, role, ids: [docIds], notifyEmail }] for ACTIVE members, sorted by name.
 export function teamDirectory(users) {
+  const blocked = inactiveEmails(users);
   const byEmail = new Map();
 
   (users || []).forEach((u) => {
     const key = emailKey(u.email);
-    if (!key || !isActive(u)) return;
+    if (!key || blocked.has(key)) return;
 
     const existing = byEmail.get(key);
     if (!existing) {
@@ -79,6 +99,13 @@ export function deliveryEmailFor(directory, email) {
   const key = emailKey(email);
   const found = (directory || []).find((p) => p.email === key);
   return (found && found.notifyEmail) || key;
+}
+
+// Is this email a current (active) team member?
+// Use before sending anything to a specific person.
+export function isTeamMember(directory, email) {
+  const key = emailKey(email);
+  return Boolean(key) && (directory || []).some((p) => p.email === key);
 }
 
 // Name for an email from a directory, with a sensible fallback.

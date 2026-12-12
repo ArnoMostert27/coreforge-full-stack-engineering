@@ -39,7 +39,8 @@ function AdminsOnly() {
 
 function FinanceApp() {
   const { profile } = useAuth();
-  if (profile && profile.role !== "admin") return <AdminsOnly />;
+  // Admins only. A missing profile is NOT an admin.
+  if (!profile || profile.role !== "admin") return <AdminsOnly />;
 
   return (
     <FinanceProvider>

@@ -71,7 +71,8 @@ function AppLayout({ children }) {
   const chatUnread = notifications?.chatUnread || 0;
   const toasts = notifications?.toasts || [];
 
-  const role = profile?.role || "admin";
+  // No role on record (or the profile failed to load) = normal user, never admin.
+  const role = profile?.role || "developer";
 
   // Done tasks are deleted 30 days after completion. Runs once a day, admins only.
   useEffect(() => {

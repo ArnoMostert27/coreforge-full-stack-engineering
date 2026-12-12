@@ -2,6 +2,10 @@
 // Centralized, reusable role-based access map for CoreForge.
 // UI-level only (per locked spec). Admin = full access.
 //
+// Role rule (Dec 2026): everyone starts as "developer" (normal user).
+// Admins promote people to manager / admin in Administration. Nothing in the
+// app ever defaults to admin; an unknown or missing role is treated as developer.
+//
 // /finance (incl. invoices & payments) is admins only.
 // /rates is admins + managers.
 // /accounts (the credential vault) is deliberately absent from the manager and
@@ -45,6 +49,7 @@ export function canAccess(role, route) {
 
 // Filter a list of nav items by role (used by the navigation rail).
 export function visibleForRole(role, items) {
-  if (!role) return items;
+  // Unknown role = normal user (developer). Never show everything by default.
+  if (!role || !ROLE_ACCESS[role]) role = "developer";
   return items.filter((item) => canAccess(role, item.to));
 }

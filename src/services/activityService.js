@@ -14,6 +14,8 @@
 //   createdAt
 //
 // Optional email: pass email: true to also email targeted recipients (never "*").
+// Emails only go to CURRENT team members (active in Administration). Someone
+// who has left still keeps their old in-app records, but is never emailed.
 
 import {
   collection,
@@ -29,7 +31,7 @@ import {
   serverTimestamp,
 } from "firebase/firestore";
 import { db } from "../firebase";
-import { emailKey, teamDirectory, nameForEmail, deliveryEmailFor } from "../utils/people";
+import { emailKey, teamDirectory, nameForEmail, deliveryEmailFor, isTeamMember } from "../utils/people";
 import { listUsers } from "./userService";
 import { emailEnabled, sendEmails } from "./emailService";
 
@@ -84,7 +86,7 @@ export async function notify({
       const from = actorEmail ? nameForEmail(directory, actorEmail) : actor?.name || "Someone";
       const m = mail || {};
       const headline = clip(m.headline || title, 90);
-      const batch = targets.map((to) => ({
+      const batch = targets.filter((to) => isTeamMember(directory, to)).map((to) => ({
         // Emails go to the person's Notification email when set (Administration),
         // otherwise to the address they sign in with.
         toEmail: deliveryEmailFor(directory, to),
@@ -100,7 +102,7 @@ export async function notify({
         link,
       }));
       // Fire-and-forget: emails are spaced 1s apart.
-      sendEmails(batch);
+      if (batch.length > 0) sendEmails(batch);
     }
   } catch (err) {
     console.error("Notification failed:", err);
