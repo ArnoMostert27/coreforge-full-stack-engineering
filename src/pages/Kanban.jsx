@@ -6,6 +6,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { MessageSquareText } from "lucide-react";
 import AppLayout from "../components/AppLayout";
+import { taskAssigneeIds, taskAssigneeNames, isAssignedTo } from "../utils/taskPeople";
 import TaskComms from "../components/TaskComms";
 import { useActor } from "../hooks/useActor";
 import { notify } from "../services/activityService";
@@ -81,18 +82,24 @@ function Kanban() {
     return projects.find((p) => p.id === projectId)?.name || null;
   }
 
+  // Every assignee's name, joined ("Arno Mostert, Christo Bezuidenhout").
   function assigneeLabel(task) {
-    if (!task.assigneeId && !task.assigneeName) return null;
-    const found = members.find((m) => m.id === task.assigneeId);
-    if (found) return memberName(found);
-    return task.assigneeName || "Unknown member";
+    const names = taskAssigneeNames(task);
+    const list = taskAssigneeIds(task).map((id, i) => {
+      const found = members.find((m) => m.id === id);
+      return found ? memberName(found) : names[i] || "Unknown member";
+    });
+    return list.length ? list.join(", ") : null;
   }
 
   const visibleTasks = useMemo(() => {
     if (assigneeFilter === "all") return tasks;
-    if (assigneeFilter === "unassigned") return tasks.filter((t) => !t.assigneeId);
-    return tasks.filter((t) => t.assigneeId === assigneeFilter);
-  }, [tasks, assigneeFilter]);
+    if (assigneeFilter === "unassigned") return tasks.filter((t) => taskAssigneeIds(t).length === 0);
+    const picked = members.find((m) => m.id === assigneeFilter);
+    const email = String(picked?.email || "").toLowerCase();
+    const ids = email ? members.filter((m) => String(m.email || "").toLowerCase() === email).map((m) => m.id) : [assigneeFilter];
+    return tasks.filter((t) => isAssignedTo(t, ids));
+  }, [tasks, assigneeFilter, members]);
 
   function handleDragStart(taskId) {
     setDragId(taskId);
@@ -224,10 +231,13 @@ function Kanban() {
                             >
                               <MessageSquareText size={13} strokeWidth={1.75} />
                             </button>
-                            {who && (
-                              <span className="kanban-avatar" title={who}>
-                                {initials(who)}
+                            {who && who.split(", ").slice(0, 3).map((name, i) => (
+                              <span className="kanban-avatar" title={who} key={i} style={i > 0 ? { marginLeft: "-6px" } : undefined}>
+                                {initials(name)}
                               </span>
+                            ))}
+                            {who && who.split(", ").length > 3 && (
+                              <span className="kanban-avatar" title={who} style={{ marginLeft: "-6px" }}>+{who.split(", ").length - 3}</span>
                             )}
                           </div>
                         </div>

@@ -8,6 +8,7 @@ import { db } from "../firebase";
 import { listTasks } from "./taskService";
 import { listProjects } from "./projectService";
 import { listUsers } from "./userService";
+import { taskAssigneeIds, taskAssigneeNames, isAssignedTo } from "../utils/taskPeople";
 import { listMeetings } from "./meetingService";
 import { listMyEntries, listCompanyEntries } from "./scheduleService";
 import { listInvoices } from "./invoiceService";
@@ -69,13 +70,17 @@ export async function loadBriefing(actor) {
 
   const projectName = (id) => projects.find((p) => p.id === id)?.name || "";
   const assigneeName = (t) => {
-    const u = users.find((x) => x.id === t.assigneeId);
-    return u ? nameForEmail(directory, u.email) : t.assigneeName || "Unassigned";
+    const names = taskAssigneeNames(t);
+    const list = taskAssigneeIds(t).map((id, i) => {
+      const u = users.find((x) => x.id === id);
+      return u ? nameForEmail(directory, u.email) : names[i] || "Unknown";
+    });
+    return list.length ? list.join(", ") : "Unassigned";
   };
 
   // ---- tasks ----
   const open = tasks.filter((t) => t.status !== "done");
-  const mine = open.filter((t) => myIds.has(t.assigneeId));
+  const mine = open.filter((t) => isAssignedTo(t, myIds));
   const shape = (t) => ({
     id: t.id, title: t.title, status: STATUS_LABEL[t.status] || t.status, priority: t.priority || "medium",
     project: projectName(t.projectId), due: toDate(t.dueDate), description: t.description || "", assignee: assigneeName(t),
@@ -143,7 +148,7 @@ export async function loadBriefing(actor) {
   const ideaList = ideas.map((i) => ({ title: i.title, category: i.category, by: i.authorName, proposal: i.proposal || "" }));
 
   // ---- team overview (AI context only) ----
-  const team = open.filter((t) => !myIds.has(t.assigneeId)).slice(0, 40).map(shape);
+  const team = open.filter((t) => !isAssignedTo(t, myIds)).slice(0, 40).map(shape);
 
   // ---- finance: subscriptions & recurring income due in the next 7 days (admins) ----
   const paymentsDue = [...finSubs, ...finIncome]

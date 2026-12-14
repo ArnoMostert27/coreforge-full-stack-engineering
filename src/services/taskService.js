@@ -8,9 +8,10 @@
 // There is no server (no Cloud Functions), so the clean-up runs in the browser
 // of a signed-in admin, at most once a day (see runDailyDoneTaskCleanup).
 //
-// Assignment: assigneeId is the source of truth (a users/{id} doc id).
-// assigneeName is denormalized alongside it so boards and lists can render a
-// name without a second lookup; the UI prefers the live user record when found.
+// Assignment (Dec 2026): a task can have several assignees.
+// assigneeIds / assigneeNames are the source of truth (users/{id} doc ids and
+// matching names). assigneeId / assigneeName hold the FIRST assignee for older
+// code and older tasks. Read assignees through utils/taskPeople.js.
 
 import {
   collection,
@@ -30,6 +31,13 @@ import { inputValueToTimestamp, nextRecurrence } from "../utils/dates";
 import { deleteCommsForTask } from "./taskCommService";
 import { auditLog } from "./auditService";
 import { clearReadCache } from "../utils/readCache";
+import { assigneeFields, taskAssigneeIds, taskAssigneeNames } from "../utils/taskPeople";
+
+// Form data → assignee fields. Accepts the new lists or the old single fields.
+function assigneesFrom(data) {
+  if (Array.isArray(data.assigneeIds)) return assigneeFields(data.assigneeIds, data.assigneeNames);
+  return assigneeFields(data.assigneeId ? [data.assigneeId] : [], data.assigneeName ? [data.assigneeName] : []);
+}
 
 const tasksRef = collection(db, "tasks");
 
@@ -55,20 +63,8 @@ export function doneDaysLeft(task) {
 }
 
 // dueDate arrives as an <input type="date"> string; convert to Timestamp.
-export async function createTask(
-  {
-    title,
-    description,
-    projectId,
-    status,
-    priority,
-    dueDate,
-    recurrence,
-    assigneeId,
-    assigneeName,
-  },
-  createdBy
-) {
+export async function createTask(data, createdBy) {
+  const { title, description, projectId, status, priority, dueDate, recurrence } = data;
   const docRef = await addDoc(tasksRef, {
     title: title.trim(),
     description: description.trim(),
@@ -77,8 +73,7 @@ export async function createTask(
     priority: priority || "medium",
     dueDate: inputValueToTimestamp(dueDate),
     recurrence: recurrence || "none",
-    assigneeId: assigneeId || null,
-    assigneeName: (assigneeName || "").trim() || null,
+    ...assigneesFrom(data),
     createdBy: createdBy || null,
     createdAt: serverTimestamp(),
     completedAt: status === "done" ? serverTimestamp() : null,
@@ -94,20 +89,8 @@ export async function listTasks() {
 }
 
 // Regular edit — never regenerates a recurring task.
-export async function updateTask(
-  id,
-  {
-    title,
-    description,
-    projectId,
-    status,
-    priority,
-    dueDate,
-    recurrence,
-    assigneeId,
-    assigneeName,
-  }
-) {
+export async function updateTask(id, data) {
+  const { title, description, projectId, status, priority, dueDate, recurrence } = data;
   const ref = doc(db, "tasks", id);
 
   // Start the 30-day clock only when the task first becomes done; keep it if
@@ -127,20 +110,17 @@ export async function updateTask(
     priority,
     dueDate: inputValueToTimestamp(dueDate),
     recurrence: recurrence || "none",
-    assigneeId: assigneeId || null,
-    assigneeName: (assigneeName || "").trim() || null,
+    ...assigneesFrom(data),
     completedAt,
     updatedAt: serverTimestamp(),
   });
 }
 
-// Reassign a task without touching anything else (used by list/board quick
-// assign). Pass assigneeId "" / null to unassign.
-export async function assignTask(id, assigneeId, assigneeName) {
+// Reassign a task without touching anything else. Pass empty lists to unassign.
+export async function assignTask(id, assigneeIds, assigneeNames) {
   const ref = doc(db, "tasks", id);
   await updateDoc(ref, {
-    assigneeId: assigneeId || null,
-    assigneeName: (assigneeName || "").trim() || null,
+    ...assigneeFields(assigneeIds || [], assigneeNames || []),
     updatedAt: serverTimestamp(),
   });
 }
@@ -172,8 +152,7 @@ export async function updateTaskStatus(task, newStatus) {
       dueDate: nextDue,
       recurrence: task.recurrence,
       // The next occurrence stays with whoever owns the recurring task.
-      assigneeId: task.assigneeId || null,
-      assigneeName: task.assigneeName || null,
+      ...assigneeFields(taskAssigneeIds(task), taskAssigneeNames(task)),
       createdBy: task.createdBy || null,
       createdAt: serverTimestamp(),
       regeneratedFrom: task.id,

@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { RefreshCw } from "lucide-react";
 import AppLayout from "../components/AppLayout";
+import { taskAssigneeIds } from "../utils/taskPeople";
 import { listTasks } from "../services/taskService";
 import { listUsers } from "../services/userService";
 import { listProjects } from "../services/projectService";
@@ -43,15 +44,17 @@ function build(tasks, users, projects, entries) {
   const byEmail = Object.fromEntries(people.map((p) => [p.email, p]));
   const unassigned = { email: "", name: "Unassigned", open: [], overdue: 0, dueWeek: 0, high: 0, meetings: 0 };
 
+  // A task with several assignees counts for each of them.
   tasks.filter((t) => t.status !== "done").forEach((t) => {
-    const email = idToEmail[t.assigneeId] || "";
-    const p = byEmail[email] || unassigned;
+    const owners = Array.from(new Set(taskAssigneeIds(t).map((id) => byEmail[idToEmail[id] || ""]).filter(Boolean)));
     const due = toDate(t.dueDate);
-    const item = { id: t.id, title: t.title, project: projectName[t.projectId], due, priority: t.priority, status: t.status };
-    p.open.push(item);
-    if (due && due < today) { p.overdue += 1; item.overdue = true; }
-    else if (due && due < weekEnd) p.dueWeek += 1;
-    if (t.priority === "high" || t.priority === "urgent" || t.priority === "critical") p.high += 1;
+    (owners.length ? owners : [unassigned]).forEach((p) => {
+      const item = { id: t.id, title: t.title, project: projectName[t.projectId], due, priority: t.priority, status: t.status };
+      p.open.push(item);
+      if (due && due < today) { p.overdue += 1; item.overdue = true; }
+      else if (due && due < weekEnd) p.dueWeek += 1;
+      if (t.priority === "high" || t.priority === "urgent" || t.priority === "critical") p.high += 1;
+    });
   });
 
   entries.filter((e) => e.status !== "cancelled" && e.status !== "declined").forEach((e) => {

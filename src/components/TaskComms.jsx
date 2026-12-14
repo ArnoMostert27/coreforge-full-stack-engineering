@@ -12,6 +12,7 @@ import {
 } from "../services/taskCommService";
 import { notify } from "../services/activityService";
 import { emailForUserId, initials } from "../utils/people";
+import { taskAssigneeIds } from "../utils/taskPeople";
 import "./Modal.css";
 import "./TaskComms.css";
 
@@ -57,12 +58,14 @@ function TaskComms({ task, users, actor, onClose, onChanged }) {
     if (endRef.current) endRef.current.scrollIntoView({ block: "end" });
   }, [comms.length]);
 
-  // Who should hear about a new entry: assignee, creator, and anyone already in the thread.
+  // Who should hear about a new entry: every assignee, the creator, and anyone already in the thread.
   function threadAudience() {
     const set = new Set();
-    const assignee = emailForUserId(users, task.assigneeId);
+    taskAssigneeIds(task).forEach((id) => {
+      const e = emailForUserId(users, id);
+      if (e) set.add(e);
+    });
     const creator = emailForUserId(users, task.createdBy);
-    if (assignee) set.add(assignee);
     if (creator) set.add(creator);
     comms.forEach((c) => c.authorEmail && set.add(c.authorEmail));
     return Array.from(set);

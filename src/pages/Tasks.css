@@ -322,3 +322,17 @@
 /* V2: Comms button + count */
 .tasks-comms-btn { display: inline-flex; align-items: center; gap: 6px; }
 .tasks-comms-count { min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--cf-accent); color: #0e1013; font-family: var(--cf-font-mono); font-size: 9px; font-weight: 700; line-height: 16px; text-align: center; }
+
+/* ---- Several assignees (Dec 2026) ---- */
+.tasks-avatars { display: inline-flex; flex: none; }
+.tasks-avatars .tasks-avatar + .tasks-avatar { margin-left: -7px; }
+.tasks-avatars .tasks-avatar { box-shadow: 0 0 0 2px var(--cf-surface); }
+.tasks-avatar-more { color: var(--cf-text-muted); border-color: var(--cf-border-2); font-size: 8.5px; }
+
+.tasks-assign-count { margin-left: 8px; font-family: var(--cf-font-mono); font-size: 10px; text-transform: none; letter-spacing: 0; color: var(--cf-text-dim); }
+.tasks-people { display: flex; flex-wrap: wrap; gap: 8px; }
+.tasks-person { display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px 5px 5px; border-radius: 999px; border: 1px solid var(--cf-border-2); background: var(--cf-inset); color: var(--cf-text-muted); font-family: var(--cf-font-sans); font-size: 12.5px; cursor: pointer; transition: border-color 0.15s, color 0.15s, background 0.15s; }
+.tasks-person:hover:not(:disabled) { border-color: var(--cf-text-muted); color: var(--cf-text); }
+.tasks-person.is-on { border-color: var(--cf-accent); color: var(--cf-text); background: color-mix(in srgb, var(--cf-accent) 12%, var(--cf-inset)); }
+.tasks-person .tasks-avatar { width: 20px; height: 20px; font-size: 8.5px; border-color: var(--cf-border-2); color: var(--cf-text-muted); }
+.tasks-person.is-on .tasks-avatar { border-color: var(--cf-accent); color: var(--cf-accent); }

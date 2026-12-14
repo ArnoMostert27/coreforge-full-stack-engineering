@@ -5,6 +5,7 @@
 
 import { collection, getDocs } from "firebase/firestore";
 import { db } from "../firebase";
+import { assigneeText } from "../utils/taskPeople";
 import { canAccess } from "../permissions";
 import { listProjects } from "./projectService";
 import { listTasks } from "./taskService";
@@ -111,7 +112,7 @@ export async function loadAssistantContext(actor) {
     ctx.tasks = [...tasks].sort(newest("createdAt")).slice(0, 150).map((t) => {
       const due = toDate(t.dueDate);
       return {
-        title: t.title, project: projectName[t.projectId], status: t.status, priority: t.priority, assignee: t.assigneeName,
+        title: t.title, project: projectName[t.projectId], status: t.status, priority: t.priority, assignee: assigneeText(t, ""),
         due: d(t.dueDate), overdue: due && due < today && t.status !== "done" ? true : undefined, description: cut(t.description, 160),
       };
     });

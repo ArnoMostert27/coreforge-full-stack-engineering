@@ -15,6 +15,7 @@ import {
   deleteCommsForTask,
 } from "../services/taskCommService";
 import { emailForUserId } from "../utils/people";
+import { taskAssigneeIds, taskAssigneeNames, isAssignedTo } from "../utils/taskPeople";
 import { listProjects } from "../services/projectService";
 import { listUsers } from "../services/userService";
 import {
@@ -56,8 +57,8 @@ const EMPTY_FORM = {
   priority: "medium",
   dueDate: "",
   recurrence: "none",
-  assigneeId: "",
-  assigneeName: "",
+  assigneeIds: [],
+  assigneeNames: [],
 };
 
 function statusLabel(value) {
@@ -159,20 +160,46 @@ function Tasks() {
     return projects.find((p) => p.id === projectId)?.name || "—";
   }
 
-  // Prefer the live user record; fall back to the name stored on the task so a
-  // deleted member doesn't erase the history of who owned it.
-  function assigneeLabel(task) {
-    if (!task.assigneeId && !task.assigneeName) return null;
-    const found = members.find((m) => m.id === task.assigneeId);
-    if (found) return memberName(found);
-    return task.assigneeName || "Unknown member";
+  // Every assignee's name. Prefer the live user record; fall back to the name
+  // stored on the task so a deleted member doesn't erase who owned it.
+  function assigneeLabels(task) {
+    const names = taskAssigneeNames(task);
+    return taskAssigneeIds(task).map((id, i) => {
+      const found = members.find((m) => m.id === id);
+      return found ? memberName(found) : names[i] || "Unknown member";
+    });
+  }
+
+  // One entry per person (a person can have more than one user record).
+  const people = useMemo(() => {
+    const seen = new Set();
+    return members.filter((m) => {
+      const key = String(m.email || m.id).toLowerCase();
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  }, [members]);
+
+  // Does this saved id belong to the same person as the picker's id?
+  function sameIdOrPerson(savedId, pickerId) {
+    return savedId === pickerId || samePersonIds(pickerId).includes(savedId);
+  }
+
+  // All record ids that belong to the same person as this id (same email).
+  function samePersonIds(id) {
+    const m = members.find((x) => x.id === id);
+    if (!m || !m.email) return [id];
+    const email = String(m.email).toLowerCase();
+    return members.filter((x) => String(x.email || "").toLowerCase() === email).map((x) => x.id);
   }
 
   const filtered = useMemo(() => {
     if (assigneeFilter === "all") return tasks;
-    if (assigneeFilter === "unassigned") return tasks.filter((t) => !t.assigneeId);
-    return tasks.filter((t) => t.assigneeId === assigneeFilter);
-  }, [tasks, assigneeFilter]);
+    if (assigneeFilter === "unassigned") return tasks.filter((t) => taskAssigneeIds(t).length === 0);
+    return tasks.filter((t) => isAssignedTo(t, samePersonIds(assigneeFilter)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tasks, assigneeFilter, members]);
 
   function openCreate() {
     setModalMode("create");
@@ -192,8 +219,8 @@ function Tasks() {
       priority: task.priority || "medium",
       dueDate: toInputValue(task.dueDate),
       recurrence: task.recurrence || "none",
-      assigneeId: task.assigneeId || "",
-      assigneeName: task.assigneeName || "",
+      assigneeIds: taskAssigneeIds(task),
+      assigneeNames: taskAssigneeNames(task),
     });
     setFormError("");
   }
@@ -210,14 +237,17 @@ function Tasks() {
     setForm((f) => ({ ...f, [field]: value }));
   }
 
-  // Keep assigneeId and assigneeName in step whenever the select changes.
-  function selectAssignee(id) {
-    const found = members.find((m) => m.id === id);
-    setForm((f) => ({
-      ...f,
-      assigneeId: id,
-      assigneeName: found ? memberName(found) : "",
-    }));
+  // Add or remove one person; keep the ids and names lists in step.
+  function toggleAssignee(id) {
+    setForm((f) => {
+      const ids = f.assigneeIds.includes(id) ? f.assigneeIds.filter((x) => x !== id) : [...f.assigneeIds, id];
+      const names = ids.map((x) => {
+        const found = members.find((m) => m.id === x);
+        if (found) return memberName(found);
+        return f.assigneeNames[f.assigneeIds.indexOf(x)] || "";
+      });
+      return { ...f, assigneeIds: ids, assigneeNames: names };
+    });
   }
 
   async function handleSave() {
@@ -228,13 +258,19 @@ function Tasks() {
     }
     setSaving(true);
     try {
-      const assigneeEmail = emailForUserId(members, form.assigneeId);
+      // Everyone on the task, and who was newly added (only they get the "assigned" email).
+      const before = modalMode === "edit" && editingId ? tasks.find((t) => t.id === editingId) || {} : {};
+      const emailsOf = (ids) => Array.from(new Set(ids.map((id) => emailForUserId(members, id)).filter(Boolean)));
+      const beforeEmails = emailsOf(taskAssigneeIds(before));
+      const newlyAssigned = emailsOf(form.assigneeIds).filter((e) => !beforeEmails.includes(e));
+      const whoText = form.assigneeNames.filter(Boolean).join(", ");
       // Extra detail for the "Task assigned" email.
       const taskMail = () => ({
         label: "Task assigned",
         headline: form.title,
         intro: form.description?.trim() || "You've been assigned a new task. Here's what you need to know:",
         rows: [
+          ["Assigned to", whoText || "You"],
           ["Project", projectName(form.projectId)],
           ["Due", form.dueDate ? toDisplay(form.dueDate) : "No due date"],
           ["Priority", { chip: form.priority, text: priorityLabel(form.priority) }],
@@ -243,11 +279,9 @@ function Tasks() {
         button: "View task",
       });
       if (modalMode === "edit" && editingId) {
-        const before = tasks.find((t) => t.id === editingId) || {};
         await updateTask(editingId, form);
 
         const statusChanged = before.status && before.status !== form.status;
-        const reassigned = (before.assigneeId || "") !== (form.assigneeId || "");
         if (statusChanged) {
           logStatusChange({ id: editingId, title: form.title }, statusLabel(before.status), statusLabel(form.status), actor);
         }
@@ -260,14 +294,14 @@ function Tasks() {
           link: "/tasks",
           actor,
         });
-        if (reassigned && assigneeEmail) {
+        if (newlyAssigned.length) {
           notify({
             type: "task",
             title: "Task assigned to you",
-            description: `${form.title} (${priorityLabel(form.priority)} priority)`,
+            description: `${form.title} (${priorityLabel(form.priority)} priority)${form.assigneeIds.length > 1 ? " · with " + whoText : ""}`,
             link: "/tasks",
             actor,
-            recipients: [assigneeEmail],
+            recipients: newlyAssigned,
             email: true,
             mail: taskMail(),
           });
@@ -277,18 +311,18 @@ function Tasks() {
         notify({
           type: "task",
           title: "Task created",
-          description: `${form.title}${form.assigneeName ? " → " + form.assigneeName : ""}`,
+          description: `${form.title}${whoText ? " → " + whoText : ""}`,
           link: "/tasks",
           actor,
         });
-        if (assigneeEmail) {
+        if (newlyAssigned.length) {
           notify({
             type: "task",
             title: "Task assigned to you",
-            description: `${form.title} (${priorityLabel(form.priority)} priority)`,
+            description: `${form.title} (${priorityLabel(form.priority)} priority)${form.assigneeIds.length > 1 ? " · with " + whoText : ""}`,
             link: "/tasks",
             actor,
-            recipients: [assigneeEmail],
+            recipients: newlyAssigned,
             email: true,
             mail: taskMail(),
           });
@@ -355,7 +389,7 @@ function Tasks() {
           >
             <option value="all">Everyone</option>
             <option value="unassigned">Unassigned</option>
-            {members.map((m) => (
+            {people.map((m) => (
               <option key={m.id} value={m.id}>
                 {memberName(m)}
               </option>
@@ -394,19 +428,21 @@ function Tasks() {
           </div>
 
           {filtered.map((t) => {
-            const who = assigneeLabel(t);
+            const who = assigneeLabels(t);
             return (
               <div className="tasks-row" key={t.id}>
                 <div className="tasks-cell tasks-cell-title">{t.title}</div>
                 <div className="tasks-cell tasks-cell-assignee">
-                  {who ? (
-                    <span className="tasks-assignee" title={who}>
-                      <span className="tasks-avatar">{initials(who)}</span>
-                      <span className="tasks-assignee-name">{who}</span>
+                  {who.length > 0 && (
+                    <span className="tasks-assignee" title={who.join(", ")}>
+                      <span className="tasks-avatars">
+                        {who.slice(0, 3).map((n, i) => <span className="tasks-avatar" key={i}>{initials(n)}</span>)}
+                        {who.length > 3 && <span className="tasks-avatar tasks-avatar-more">+{who.length - 3}</span>}
+                      </span>
+                      <span className="tasks-assignee-name">{who.length === 1 ? who[0] : who[0].split(" ")[0] + " +" + (who.length - 1)}</span>
                     </span>
-                  ) : (
-                    <span className="tasks-unassigned">Unassigned</span>
                   )}
+                  {who.length === 0 && <span className="tasks-unassigned">Unassigned</span>}
                 </div>
                 <div className="tasks-cell tasks-cell-project">
                   {projectName(t.projectId)}
@@ -484,29 +520,38 @@ function Tasks() {
               />
             </div>
 
-            <div className="form-row">
-              <div className="form-field">
-                <label className="form-label">Assign To</label>
-                <select
-                  className="form-input"
-                  value={form.assigneeId}
-                  onChange={(e) => selectAssignee(e.target.value)}
-                  disabled={saving}
-                >
-                  <option value="">— Unassigned —</option>
-                  {members.map((m) => (
-                    <option key={m.id} value={m.id}>
+            <div className="form-field">
+              <label className="form-label">
+                Assign To
+                <span className="tasks-assign-count">{form.assigneeIds.length === 0 ? "Unassigned" : form.assigneeIds.length + " selected"}</span>
+              </label>
+              <div className="tasks-people" role="group" aria-label="Assign to">
+                {people.map((m) => {
+                  const on = form.assigneeIds.some((id) => sameIdOrPerson(id, m.id));
+                  return (
+                    <button
+                      type="button"
+                      key={m.id}
+                      className={"tasks-person" + (on ? " is-on" : "")}
+                      aria-pressed={on}
+                      onClick={() => toggleAssignee(form.assigneeIds.find((id) => sameIdOrPerson(id, m.id)) || m.id)}
+                      disabled={saving}
+                    >
+                      <span className="tasks-avatar">{initials(memberName(m))}</span>
                       {memberName(m)}
-                    </option>
-                  ))}
-                </select>
-                {members.length === 0 && (
-                  <div className="form-hint">
-                    No team members found. Add user records in Administration first.
-                  </div>
-                )}
+                    </button>
+                  );
+                })}
               </div>
+              {people.length === 0 && (
+                <div className="form-hint">
+                  No team members found. Add user records in Administration first.
+                </div>
+              )}
+              {people.length > 0 && <div className="form-hint">Pick one or more people. Everyone you add is notified.</div>}
+            </div>
 
+            <div className="form-row">
               <div className="form-field">
                 <label className="form-label">Project</label>
                 <select

@@ -10,6 +10,7 @@ import { ChevronLeft, ChevronRight, Printer, Sparkles } from "lucide-react";
 import { collection, getDocs } from "firebase/firestore";
 import { db } from "../firebase";
 import AppLayout from "../components/AppLayout";
+import { taskAssigneeIds, taskAssigneeNames } from "../utils/taskPeople";
 import { useActor } from "../hooks/useActor";
 import { cached } from "../utils/readCache";
 import { listTasks } from "../services/taskService";
@@ -76,7 +77,7 @@ function MonthlyReview() {
     raw.users.forEach((u) => { userName[u.id] = [u.firstName, u.lastName].filter(Boolean).join(" ") || u.displayName || u.email; });
     const overdue = raw.tasks
       .filter((t) => t.status !== "done" && toDate(t.dueDate) && toDate(t.dueDate) < today)
-      .map((t) => ({ id: t.id, title: t.title, who: t.assigneeName || userName[t.assigneeId] || "Unassigned", due: toDate(t.dueDate) }))
+      .map((t) => ({ id: t.id, title: t.title, who: taskAssigneeIds(t).map((id, i) => taskAssigneeNames(t)[i] || userName[id]).filter(Boolean).join(", ") || "Unassigned", due: toDate(t.dueDate) }))
       .sort((a, b) => a.due - b.due);
     const decisions = raw.decisions.filter((d) => inMonth(d.date || d.createdAt, month));
     const meetings = raw.meetings.filter((m) => inMonth(m.date, month)).sort((a, b) => toDate(a.date) - toDate(b.date)).map((m) => {
