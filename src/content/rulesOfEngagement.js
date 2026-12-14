@@ -50,61 +50,61 @@ export const RULES_OF_ENGAGEMENT = {
     {
       heading: "Signed agreement before work starts",
       intro:
-        "No client work begins until a signed agreement or accepted proposal is saved in Contracts. Prices and payment terms are set by Arno.",
+        "No client work shall commence until a signed agreement or an accepted proposal has been saved in Contracts. All prices and payment terms are set by CFO Arno Mostert.",
       isNew: true,
     },
     {
       heading: "Scope changes in writing",
       intro:
-        "Any request outside the agreed scope is written down, priced by Arno and approved by a director before work starts.",
+        "Any request outside the agreed scope shall be documented in writing, priced by CFO Arno Mostert and approved by the Directors (CFO Arno Mostert and CTO Ruan van Niekerk) before any work commences.",
       isNew: true,
     },
     {
       heading: "One lead per client",
       intro:
-        "Each client has a named lead in CoreForge. The lead manages the relationship and day-to-day contact. Only a director commits to prices, dates or scope. Any conversation about money goes to Arno.",
+        "Each client shall be assigned a named client lead in CoreForge. The client lead manages the relationship and day-to-day communication with the client. Only the Directors may commit to prices, timelines or scope. All matters relating to pricing, invoicing or payment shall be referred to CFO Arno Mostert.",
       isNew: true,
     },
     {
       heading: "Credentials only in the Accounts vault",
       intro:
-        "Passwords, API keys and client logins are kept only in the CoreForge Accounts vault. They are never shared in chat, email, documents or screenshots.",
+        "All passwords, API keys and client login details shall be stored exclusively in the CoreForge Accounts vault. Credentials shall never be shared via chat, email, documents or screenshots. Access to individual entries is granted by the Directors.",
       isNew: true,
     },
     {
-      heading: "Access is removed promptly",
+      heading: "Prompt removal of access",
       intro:
-        "When someone leaves a project or the company, their access to CoreForge, client systems, repositories and shared accounts is removed within one working day.",
+        "When a team member leaves a project or the company, their access to CoreForge, client systems, code repositories and shared accounts shall be revoked within one working day. The Directors are responsible for ensuring that access is removed.",
       isNew: true,
     },
     {
-      heading: "Two-factor authentication everywhere",
+      heading: "Two-factor authentication",
       intro:
-        "Two-factor sign-in is switched on for company email, GitHub, Firebase, Vercel and client systems wherever possible.",
+        "Two-factor authentication shall be enabled on all company email, GitHub, Firebase and Vercel accounts, and on client systems wherever the client's platform permits it.",
       isNew: true,
     },
     {
       heading: "Confidentiality",
       intro:
-        "Client information, pricing and internal plans are not shared outside the company without director approval. Company finances are visible to admins only. Portfolio posts of client work need the client's permission.",
+        "Client information, pricing and internal company plans shall not be disclosed outside the company without the written approval of the Directors. Company financial information is restricted to administrators. Client work may only be published in the company portfolio with the client's written permission.",
       isNew: true,
     },
     {
-      heading: "Second check before release",
+      heading: "Second review before release",
       intro:
-        "All code is reviewed by a second person before it is released. Client documents are read by a second person before they are sent.",
+        "All code shall be reviewed by a second team member before it is released. All client-facing documents shall be reviewed by a second team member before they are sent.",
       isNew: true,
     },
     {
-      heading: "Code lives in the company GitHub",
+      heading: "Code stored in the company GitHub",
       intro:
-        "All code is stored in the company GitHub and committed at least daily while work is active. Client files live in agreed company storage, never only on a personal laptop.",
+        "All source code shall be stored in the company GitHub organisation and committed at least daily while work is in progress. Client files shall be stored in approved company storage and shall never be kept solely on a personal device.",
       isNew: true,
     },
     {
-      heading: "Tasks always have an owner and a date",
+      heading: "Task ownership and due dates",
       intro:
-        "Every task in CoreForge has one assignee and a due date. Tasks without an owner are assigned at the next team meeting.",
+        "Every task in CoreForge shall have one assigned owner and a due date. Any unassigned task shall be allocated at the next team meeting.",
       isNew: true,
     },
   ],
