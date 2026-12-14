@@ -2,7 +2,7 @@
 // Content for the static Rules & Engagement page.
 // Source: Core_Forge_Rules_and_Engagement.pdf, page 1 (rules 01-05) + guiding principle.
 // Rule 06 (signed meeting minutes) added Dec 2026.
-// Rules 07-16 added 14 Dec 2026 (new part-time staff). They carry isNew: true,
+// Rules 07-17 added 14 Dec 2026 (new part-time staff). They carry isNew: true,
 // which shows a "NEW" badge on the page. Remove isNew once everyone has read them.
 //
 // This is the ONLY file to edit when the guidelines change.
@@ -105,6 +105,12 @@ export const RULES_OF_ENGAGEMENT = {
       heading: "Task ownership and due dates",
       intro:
         "Every task in CoreForge shall have one assigned owner and a due date. Any unassigned task shall be allocated at the next team meeting.",
+      isNew: true,
+    },
+    {
+      heading: "Knowledge Base articles are mandatory",
+      intro:
+        "All employees shall follow the approved Knowledge Base articles at all times when performing company work. AI assistants such as ChatGPT, Gemini or Claude shall not be used as a substitute for an approved article or manual. Where no article exists for the task at hand, the employee shall contact a Director (CFO Arno Mostert or CTO Ruan van Niekerk) by phone or email for guidance, and the Directors will assist in creating the required article.",
       isNew: true,
     },
   ],
