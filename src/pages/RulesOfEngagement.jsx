@@ -11,6 +11,7 @@ function pad(n) {
 }
 
 function RulesOfEngagement() {
+  const newCount = R.sections.filter((s) => s.isNew).length;
   return (
     <AppLayout>
       <div className="page-title">Rules &amp; Engagement</div>
@@ -35,11 +36,18 @@ function RulesOfEngagement() {
 
         {R.intro && <p className="roe-intro">{R.intro}</p>}
 
+        {newCount > 0 && (
+          <div className="roe-new-note">
+            <span className="roe-new">New</span> {newCount} rules added. Please read them.
+          </div>
+        )}
+
         <div className="roe-cards">
           {R.sections.map((sec, i) => (
-            <section className="roe-card" key={i}>
+            <section className={"roe-card" + (sec.isNew ? " is-new" : "")} key={i}>
               <h2 className="roe-card-heading">
                 <span className="roe-num">{pad(i + 1)}.</span> {sec.heading}
+                {sec.isNew && <span className="roe-new">New</span>}
               </h2>
               {sec.intro && <p className="roe-text">{sec.intro}</p>}
               {sec.points && sec.points.length > 0 && (

@@ -27,6 +27,12 @@
 
 .roe-tagline { margin-top: var(--cf-space-5); text-align: center; font-family: var(--cf-font-mono); font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--cf-text-dim); }
 
+/* "New" badge for recently added rules */
+.roe-new { display: inline-block; vertical-align: middle; margin-left: var(--cf-space-2); padding: 2px 8px; border-radius: 999px; background: var(--cf-accent); color: #0e1013; font-family: var(--cf-font-mono); font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.2px; line-height: 1.6; }
+.roe-card.is-new { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cf-accent) 35%, transparent); }
+.roe-new-note { display: flex; align-items: center; gap: var(--cf-space-2); margin-bottom: var(--cf-space-4); font-size: 13px; color: var(--cf-text-muted); }
+.roe-new-note .roe-new { margin-left: 0; }
+
 @media (max-width: 1100px) {
   .roe-cards { grid-template-columns: 1fr; }
 }
