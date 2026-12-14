@@ -74,12 +74,9 @@ function parseLinks(raw) {
     });
 }
 
-// Multi-select "dropdown": a button that opens a checklist of people.
+// Who can see an entry: admins are always on; tap a person to add or remove them.
 function ShareSelect({ people, value, onChange, disabled }) {
-  const [open, setOpen] = useState(false);
   const selected = new Set(value || []);
-  const names = people.filter((p) => selected.has(p.email)).map((p) => p.name);
-  const summary = names.length === 0 ? "Admins only" : "Admins + " + names.join(", ");
 
   function toggle(email) {
     const next = new Set(selected);
@@ -89,23 +86,29 @@ function ShareSelect({ people, value, onChange, disabled }) {
   }
 
   return (
-    <div className="acc-share">
-      <button type="button" className="form-input acc-share-btn" onClick={() => setOpen((o) => !o)} disabled={disabled} aria-expanded={open}>
-        <span className="acc-share-summary">{summary}</span>
-        <span className="acc-share-caret">{open ? "▴" : "▾"}</span>
-      </button>
-      {open && (
-        <div className="acc-share-panel">
-          {people.length === 0 && <div className="acc-share-empty">No non-admin team members yet.</div>}
-          {people.map((p) => (
-            <label className="acc-share-option" key={p.email}>
-              <input type="checkbox" checked={selected.has(p.email)} onChange={() => toggle(p.email)} disabled={disabled} />
-              <span className="acc-share-name">{p.name}</span>
-              <span className="acc-share-role">{p.role || "developer"}</span>
-            </label>
-          ))}
-        </div>
-      )}
+    <div className="acc-chips" role="group" aria-label="Who can see this">
+      <span className="acc-chip is-on is-locked" title="Admins always see every entry">
+        <span className="acc-chip-dot" />
+        Admins
+      </span>
+      {people.map((p) => {
+        const on = selected.has(p.email);
+        return (
+          <button
+            type="button"
+            key={p.email}
+            className={"acc-chip" + (on ? " is-on" : "")}
+            aria-pressed={on}
+            onClick={() => toggle(p.email)}
+            disabled={disabled}
+          >
+            <span className="acc-chip-dot" />
+            {p.name}
+            <span className="acc-chip-role">{p.role || "developer"}</span>
+          </button>
+        );
+      })}
+      {people.length === 0 && <span className="acc-chips-empty">No other team members yet.</span>}
     </div>
   );
 }
@@ -502,87 +505,101 @@ function Accounts() {
       ))}
 
       {modalMode && (
-        <div className="modal-overlay" onClick={closeModal}>
-          <div className="modal-panel" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-title">{modalMode === "edit" ? "Edit Account" : "New Account"}</div>
-            {formError && <div className="form-error">{formError}</div>}
-
-            <div className="form-row">
-              <div className="form-field">
-                <label className="form-label">Platform</label>
-                <input className="form-input" value={form.platform} onChange={(e) => field("platform", e.target.value)} disabled={saving} autoFocus placeholder="Instagram, GitHub, Vercel…" />
+        <div className="modal-overlay acc-modal-overlay" onClick={closeModal}>
+          <div className="acc-modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={modalMode === "edit" ? "Edit account" : "New account"}>
+            <div className="acc-modal-head">
+              <div>
+                <div className="acc-modal-title">{modalMode === "edit" ? "Edit Account" : "New Account"}</div>
+                <div className="acc-modal-sub">Saved logins and links for the team.</div>
               </div>
-              <div className="form-field">
-                <label className="form-label">Category</label>
-                <select className="form-input" value={form.category} onChange={(e) => field("category", e.target.value)} disabled={saving}>
-                  {CATEGORY_OPTIONS.map((c) => (<option key={c.value} value={c.value}>{c.label}</option>))}
-                </select>
-              </div>
+              <button type="button" className="acc-modal-close" onClick={closeModal} disabled={saving} aria-label="Close">×</button>
             </div>
 
-            <div className="form-row">
-              <div className="form-field">
-                <label className="form-label">Account Label</label>
-                <input className="form-input" value={form.accountLabel} onChange={(e) => field("accountLabel", e.target.value)} disabled={saving} placeholder="@coreforge — main" />
-              </div>
-              <div className="form-field">
-                <label className="form-label">Login URL</label>
-                <input className="form-input" value={form.url} onChange={(e) => field("url", e.target.value)} disabled={saving} placeholder="instagram.com/accounts/login" />
-              </div>
+            <div className="acc-modal-body">
+              {formError && <div className="form-error">{formError}</div>}
+
+              <section className="acc-section">
+                <div className="acc-section-title">Platform</div>
+                <div className="form-row">
+                  <div className="form-field">
+                    <label className="form-label">Platform</label>
+                    <input className="form-input" value={form.platform} onChange={(e) => field("platform", e.target.value)} disabled={saving} autoFocus placeholder="Instagram, GitHub, Vercel…" />
+                  </div>
+                  <div className="form-field">
+                    <label className="form-label">Category</label>
+                    <select className="form-input" value={form.category} onChange={(e) => field("category", e.target.value)} disabled={saving}>
+                      {CATEGORY_OPTIONS.map((c) => (<option key={c.value} value={c.value}>{c.label}</option>))}
+                    </select>
+                  </div>
+                </div>
+                <div className="form-row">
+                  <div className="form-field">
+                    <label className="form-label">Account Label</label>
+                    <input className="form-input" value={form.accountLabel} onChange={(e) => field("accountLabel", e.target.value)} disabled={saving} placeholder="@coreforge — main" />
+                  </div>
+                  <div className="form-field">
+                    <label className="form-label">Login URL</label>
+                    <input className="form-input" value={form.url} onChange={(e) => field("url", e.target.value)} disabled={saving} placeholder="instagram.com/accounts/login" />
+                  </div>
+                </div>
+              </section>
+
+              <section className="acc-section">
+                <div className="acc-section-title">Login</div>
+                <div className="form-row">
+                  <div className="form-field">
+                    <label className="form-label">Username</label>
+                    <input className="form-input" value={form.username} onChange={(e) => field("username", e.target.value)} disabled={saving} autoComplete="off" />
+                  </div>
+                  <div className="form-field">
+                    <label className="form-label">Email</label>
+                    <input className="form-input" value={form.email} onChange={(e) => field("email", e.target.value)} disabled={saving} autoComplete="off" />
+                  </div>
+                </div>
+                <div className="form-row">
+                  <div className="form-field">
+                    <label className="form-label">Password</label>
+                    <input className="form-input acc-mono-input" type="text" value={form.password} onChange={(e) => field("password", e.target.value)} disabled={saving} autoComplete="off" spellCheck={false} />
+                  </div>
+                  <div className="form-field">
+                    <label className="form-label">2FA / Recovery</label>
+                    <input className="form-input" value={form.twoFactor} onChange={(e) => field("twoFactor", e.target.value)} disabled={saving} placeholder="Authenticator on Arno's phone" />
+                  </div>
+                </div>
+                <div className="form-field">
+                  <label className="form-label">Owner</label>
+                  <input className="form-input" value={form.owner} onChange={(e) => field("owner", e.target.value)} disabled={saving} placeholder="Who on the team manages this" />
+                </div>
+              </section>
+
+              <section className="acc-section">
+                <div className="acc-section-title">Links &amp; notes</div>
+                <div className="form-field">
+                  <label className="form-label">Important Links</label>
+                  <textarea
+                    className="form-input form-textarea"
+                    value={form.links}
+                    onChange={(e) => field("links", e.target.value)}
+                    disabled={saving}
+                    rows={3}
+                    placeholder={"One per line. Optional label:\nAnalytics | analytics.google.com\nbusiness.facebook.com"}
+                  />
+                  <div className="form-hint">One link per line. Use <code>Label | url</code> to name it.</div>
+                </div>
+                <div className="form-field">
+                  <label className="form-label">Notes</label>
+                  <textarea className="form-input form-textarea" value={form.notes} onChange={(e) => field("notes", e.target.value)} disabled={saving} rows={2} />
+                </div>
+              </section>
+
+              <section className="acc-section acc-section-access">
+                <div className="acc-section-title">Who can see this</div>
+                <ShareSelect people={people} value={form.sharedWith} onChange={(v) => field("sharedWith", v)} disabled={saving} />
+                <div className="form-hint">Admins always see every entry. Anyone you add can view this login, including the password, but can't edit it.</div>
+              </section>
             </div>
 
-            <div className="form-row">
-              <div className="form-field">
-                <label className="form-label">Username</label>
-                <input className="form-input" value={form.username} onChange={(e) => field("username", e.target.value)} disabled={saving} autoComplete="off" />
-              </div>
-              <div className="form-field">
-                <label className="form-label">Email</label>
-                <input className="form-input" value={form.email} onChange={(e) => field("email", e.target.value)} disabled={saving} autoComplete="off" />
-              </div>
-            </div>
-
-            <div className="form-row">
-              <div className="form-field">
-                <label className="form-label">Password</label>
-                <input className="form-input" type="text" value={form.password} onChange={(e) => field("password", e.target.value)} disabled={saving} autoComplete="off" spellCheck={false} />
-              </div>
-              <div className="form-field">
-                <label className="form-label">2FA / Recovery</label>
-                <input className="form-input" value={form.twoFactor} onChange={(e) => field("twoFactor", e.target.value)} disabled={saving} placeholder="Authenticator on Arno's phone" />
-              </div>
-            </div>
-
-            <div className="form-field">
-              <label className="form-label">Owner</label>
-              <input className="form-input" value={form.owner} onChange={(e) => field("owner", e.target.value)} disabled={saving} placeholder="Who on the team manages this" />
-            </div>
-
-            <div className="form-field">
-              <label className="form-label">Important Links</label>
-              <textarea
-                className="form-input form-textarea"
-                value={form.links}
-                onChange={(e) => field("links", e.target.value)}
-                disabled={saving}
-                rows={4}
-                placeholder={"One per line. Optional label:\nAnalytics | analytics.google.com\nbusiness.facebook.com"}
-              />
-              <div className="form-hint">One link per line. Use <code>Label | url</code> to name it.</div>
-            </div>
-
-            <div className="form-field">
-              <label className="form-label">Notes</label>
-              <textarea className="form-input form-textarea" value={form.notes} onChange={(e) => field("notes", e.target.value)} disabled={saving} rows={3} />
-            </div>
-
-            <div className="form-field">
-              <label className="form-label">Who can see this</label>
-              <ShareSelect people={people} value={form.sharedWith} onChange={(v) => field("sharedWith", v)} disabled={saving} />
-              <div className="form-hint">Admins always see every entry. Tick anyone else who needs this login. They can view it, including the password, but not edit it.</div>
-            </div>
-
-            <div className="modal-actions">
+            <div className="acc-modal-foot">
               <button className="modal-btn-secondary" onClick={closeModal} disabled={saving}>Cancel</button>
               <button className="modal-btn-primary" onClick={handleSave} disabled={saving}>
                 {saving ? "Saving…" : modalMode === "edit" ? "Save Changes" : "Create Account"}
