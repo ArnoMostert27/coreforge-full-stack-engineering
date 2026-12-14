@@ -39,6 +39,7 @@ const EVERYONE = [
   "/team",
   "/settings",
   "/accounts", // only entries shared with you; admins see all
+  "/knowledge-base", // everyone reads + submits; admins approve
 ];
 
 export const ROLE_ACCESS = {

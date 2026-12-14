@@ -31,6 +31,7 @@ const TYPE_LABEL = {
   idea: "Improvements",
   chat: "Chat",
   announcement: "Announcement",
+  knowledge: "Knowledge Base",
 };
 
 function ago(date) {

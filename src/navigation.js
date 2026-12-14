@@ -1,6 +1,7 @@
 // src/navigation.js
 // CoreForge navigation. V1 structure plus the V2 additions:
 // Chat (Core), Improvements & Innovation (Business), Rules of Engagement (Knowledge).
+// Dec 2026: Knowledge Base (Knowledge) — company manuals, admin-approved.
 
 import {
   LayoutDashboard,
@@ -30,6 +31,7 @@ import {
   Gauge,
   CalendarCheck,
   BadgeDollarSign,
+  BookMarked,
 } from "lucide-react";
 
 export const NAV_SECTIONS = [
@@ -72,6 +74,7 @@ export const NAV_SECTIONS = [
   {
     section: "Knowledge",
     items: [
+      { to: "/knowledge-base", label: "Knowledge Base", icon: BookMarked, ready: true },
       { to: "/documentation", label: "Documentation", icon: BookOpen, ready: true },
       { to: "/meetings", label: "Meetings", icon: CalendarClock, ready: true },
       { to: "/decisions", label: "Decisions", icon: Network, ready: true },
