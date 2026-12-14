@@ -2,6 +2,8 @@
 // Firestore operations for the Meetings module.
 // V2: calendarEventId links a meeting created from an approved CoreForge
 // calendar entry back to that entry.
+// Dec 2026: minutesTakerEmail / minutesTakerName — the one person responsible
+// for this meeting's minutes (see officialMinutesService.js).
 
 import {
   collection,
@@ -32,6 +34,8 @@ export async function createMeeting(data, createdBy) {
     actionItems: data.actionItems.trim(),
     status: data.status || "scheduled",
     calendarEventId: data.calendarEventId || null,
+    minutesTakerEmail: (data.minutesTakerEmail || "").trim().toLowerCase(),
+    minutesTakerName: (data.minutesTakerName || "").trim(),
     createdBy: createdBy || null,
     createdAt: serverTimestamp(),
   });
@@ -57,6 +61,8 @@ export async function updateMeeting(id, data) {
     notes: data.notes.trim(),
     actionItems: data.actionItems.trim(),
     status: data.status,
+    minutesTakerEmail: (data.minutesTakerEmail || "").trim().toLowerCase(),
+    minutesTakerName: (data.minutesTakerName || "").trim(),
     updatedAt: serverTimestamp(),
   });
 }

@@ -1,19 +1,18 @@
 // src/pages/Meetings.jsx
-// V2: every person can add their own minutes once a meeting has been held,
-// and past meetings stay browsable with their minutes. Changes notify the team.
+// V2: past meetings stay browsable with their minutes. Changes notify the team.
+// Dec 2026: every meeting has ONE minute-taker. They're notified when assigned
+// and are the only person who can upload the minutes (PDF → /minutes/:id).
 
 import { useState, useEffect, useMemo } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useSearchParams, useNavigate } from "react-router-dom";
 import AppLayout from "../components/AppLayout";
-import MeetingMinutes from "../components/MeetingMinutes";
 import { useAuth } from "../context/AuthContext";
 import { useActor } from "../hooks/useActor";
 import { notify } from "../services/activityService";
-import {
-  countMinutesByMeeting,
-  deleteMinutesForMeeting,
-  meetingHeld,
-} from "../services/minutesService";
+import { deleteMinutesForMeeting, meetingHeld } from "../services/minutesService";
+import { listOfficialMinutes, deleteOfficialMinutes, notifyMinutesTaker, meetingWhen } from "../services/officialMinutesService";
+import { listUsers } from "../services/userService";
+import { teamDirectory } from "../utils/people";
 import {
   createMeeting,
   listMeetings,
@@ -48,6 +47,7 @@ const EMPTY_FORM = {
   notes: "",
   actionItems: "",
   status: "scheduled",
+  minutesTakerEmail: "",
 };
 
 function typeLabel(v) {
@@ -71,12 +71,13 @@ function dateMillis(m) {
 function Meetings() {
   const { user } = useAuth();
   const actor = useActor();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
 
   const [meetings, setMeetings] = useState([]);
-  const [minuteCounts, setMinuteCounts] = useState({});
+  const [minutesById, setMinutesById] = useState({});
+  const [directory, setDirectory] = useState([]);
   const [view, setView] = useState("all");
-  const [minutesMeeting, setMinutesMeeting] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -93,12 +94,14 @@ function Meetings() {
     setLoading(true);
     setError("");
     try {
-      const [list, counts] = await Promise.all([
+      const [list, official, users] = await Promise.all([
         listMeetings(),
-        countMinutesByMeeting().catch(() => ({})),
+        listOfficialMinutes().catch(() => []),
+        listUsers().catch(() => []),
       ]);
       setMeetings(list);
-      setMinuteCounts(counts);
+      setMinutesById(Object.fromEntries(official.map((m) => [m.id, m])));
+      setDirectory(teamDirectory(users));
     } catch (err) {
       console.error(err);
       setError("Could not load meetings.");
@@ -111,21 +114,16 @@ function Meetings() {
     load();
   }, []);
 
-  // Notification links open minutes directly: /meetings?minutes=<meetingId>
+  // Older notification links (/meetings?minutes=<id>) go to the minutes page.
   const minutesParam = searchParams.get("minutes");
-  const openMinutes = minutesMeeting || (minutesParam ? meetings.find((m) => m.id === minutesParam) || null : null);
+  useEffect(() => {
+    if (minutesParam) navigate("/minutes/" + minutesParam, { replace: true });
+  }, [minutesParam, navigate]);
 
-  function closeMinutes() {
-    setMinutesMeeting(null);
-    if (minutesParam) setSearchParams({}, { replace: true });
-  }
-
-  async function refreshMinuteCounts() {
-    try {
-      setMinuteCounts(await countMinutesByMeeting());
-    } catch (err) {
-      console.error(err);
-    }
+  function minutesLabel(m) {
+    const rec = minutesById[m.id];
+    if (rec) return rec.approvalStatus === "approved" ? "Minutes ✓" : "Minutes · awaiting approval";
+    return meetingHeld(m) ? "Minutes · not uploaded" : "Minutes";
   }
 
   const visibleMeetings = useMemo(() => {
@@ -158,6 +156,7 @@ function Meetings() {
       notes: m.notes || "",
       actionItems: m.actionItems || "",
       status: m.status || "scheduled",
+      minutesTakerEmail: m.minutesTakerEmail || "",
     });
     setFormError("");
   }
@@ -178,10 +177,21 @@ function Meetings() {
       setFormError("Meeting title is required.");
       return;
     }
+    if (!form.minutesTakerEmail) {
+      setFormError("Choose who takes the minutes for this meeting.");
+      return;
+    }
+    const taker = directory.find((p) => p.email === form.minutesTakerEmail);
+    const data = { ...form, minutesTakerName: taker?.name || form.minutesTakerEmail };
+    const previousTaker = modalMode === "edit" ? (meetings.find((m) => m.id === editingId)?.minutesTakerEmail || "") : "";
+    const when = meetingWhen({ date: form.date ? new Date(form.date + "T00:00:00") : null, time: form.time });
     setSaving(true);
     try {
       if (modalMode === "edit" && editingId) {
-        await updateMeeting(editingId, form);
+        await updateMeeting(editingId, data);
+        if (data.minutesTakerEmail !== previousTaker) {
+          notifyMinutesTaker({ takerEmail: data.minutesTakerEmail, meetingTitle: form.title.trim(), when, link: "/minutes/" + editingId, actor });
+        }
         notify({
           type: "meeting",
           title: form.status === "cancelled" ? "Meeting cancelled" : "Meeting updated",
@@ -190,7 +200,8 @@ function Meetings() {
           actor,
         });
       } else {
-        await createMeeting(form, user?.uid);
+        const newId = await createMeeting(data, user?.uid);
+        notifyMinutesTaker({ takerEmail: data.minutesTakerEmail, meetingTitle: form.title.trim(), when, link: "/minutes/" + newId, actor });
         notify({
           type: "meeting",
           title: "Meeting scheduled",
@@ -222,6 +233,7 @@ function Meetings() {
     try {
       await deleteMeeting(deleteTarget.id);
       deleteMinutesForMeeting(deleteTarget.id).catch((err) => console.error(err));
+      if (minutesById[deleteTarget.id]) deleteOfficialMinutes(deleteTarget.id).catch((err) => console.error(err));
       notify({ type: "meeting", title: "Meeting deleted", description: deleteTarget.title, link: "/meetings", actor });
       setDeleteTarget(null);
       await load();
@@ -284,8 +296,8 @@ function Meetings() {
                 <span className={"mt-badge status-" + m.status}>{statusLabel(m.status)}</span>
               </div>
               <div className="mt-cell mt-cell-actions">
-                <button className={"mt-action-btn mt-minutes-btn" + (meetingHeld(m) ? "" : " is-muted")} onClick={() => setMinutesMeeting(m)} title={meetingHeld(m) ? "Read or add minutes" : "Minutes open once the meeting is held"}>
-                  Minutes{minuteCounts[m.id] ? <span className="mt-minutes-count">{minuteCounts[m.id]}</span> : null}
+                <button className={"mt-action-btn mt-minutes-btn" + (meetingHeld(m) ? "" : " is-muted")} onClick={() => navigate("/minutes/" + m.id)} title={m.minutesTakerName ? "Minutes taker: " + m.minutesTakerName : "No minutes taker set"}>
+                  {minutesLabel(m)}
                 </button>
                 <button className="mt-action-btn" onClick={() => openEdit(m)}>Edit</button>
                 <button className="mt-action-btn mt-action-danger" onClick={() => askDelete(m)}>Delete</button>
@@ -344,6 +356,15 @@ function Meetings() {
             </div>
 
             <div className="form-field">
+              <label className="form-label">Minutes taker</label>
+              <select className="form-input" value={form.minutesTakerEmail} onChange={(e) => field("minutesTakerEmail", e.target.value)} disabled={saving}>
+                <option value="">Choose who takes the minutes…</option>
+                {directory.map((p) => (<option key={p.email} value={p.email}>{p.name}{p.email === actor.email ? " (me)" : ""}</option>))}
+              </select>
+              <span className="form-hint">They're notified now. After the meeting, only they can upload the minutes.</span>
+            </div>
+
+            <div className="form-field">
               <label className="form-label">Agenda</label>
               <textarea className="form-input form-textarea" value={form.agenda} onChange={(e) => field("agenda", e.target.value)} disabled={saving} rows={2} />
             </div>
@@ -368,9 +389,6 @@ function Meetings() {
         </div>
       )}
 
-      {openMinutes && (
-        <MeetingMinutes meeting={openMinutes} actor={actor} onClose={closeMinutes} onChanged={refreshMinuteCounts} />
-      )}
 
       {deleteTarget && (
         <div className="modal-overlay" onClick={cancelDelete}>

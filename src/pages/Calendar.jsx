@@ -32,6 +32,7 @@ import {
 } from "../services/scheduleService";
 import { toDate, toDisplay, toInputValue } from "../utils/dates";
 import { teamDirectory, initials } from "../utils/people";
+import { meetingHeld } from "../services/minutesService";
 import "../components/Modal.css";
 import "./Calendar.css";
 
@@ -82,6 +83,7 @@ const EMPTY_FORM = {
   endTime: "",
   notes: "",
   attendeeEmails: [],
+  minutesTakerEmail: "",
   repeat: "none",
   repeatCount: 6,
 };
@@ -367,6 +369,7 @@ function Calendar() {
       endTime: entry.endTime || "",
       notes: entry.notes || "",
       attendeeEmails: (entry.attendeeEmails || []).filter((e) => e !== actor.email),
+      minutesTakerEmail: entry.minutesTakerEmail || "",
     });
     setFormError("");
   }
@@ -399,6 +402,9 @@ function Calendar() {
     if (form.startTime && form.endTime && form.endTime <= form.startTime) return setFormError("End time must be after start time.");
     if (form.scope === "coreforge" && form.attendeeEmails.length === 0 && otherPeople.length > 0) {
       return setFormError("Select at least one person to approve this CoreForge entry.");
+    }
+    if (form.scope === "coreforge" && form.kind === "meeting" && !form.minutesTakerEmail) {
+      return setFormError("Choose who takes the minutes for this meeting.");
     }
     setSaving(true);
     try {
@@ -703,6 +709,17 @@ function Calendar() {
               <div className="form-hint">Creates {Math.max(2, Math.min(26, Number(form.repeatCount) || 6))} entries. People approve the whole series at once.</div>
             )}
 
+            {form.scope === "coreforge" && form.kind === "meeting" && (
+              <div className="form-field">
+                <label className="form-label">Minutes taker</label>
+                <select className="form-input" value={form.minutesTakerEmail} onChange={(e) => field("minutesTakerEmail", e.target.value)} disabled={saving}>
+                  <option value="">Choose who takes the minutes…</option>
+                  {directory.map((p) => (<option key={p.email} value={p.email}>{p.name}{p.email === actor.email ? " (me)" : ""}</option>))}
+                </select>
+                <div className="form-hint">They're notified now. After the meeting, only they can upload the minutes (Meeting Minutes template, saved as PDF).</div>
+              </div>
+            )}
+
             <div className="form-field">
               <label className="form-label">Notes / agenda</label>
               <textarea className="form-input form-textarea" rows={2} value={form.notes} onChange={(e) => field("notes", e.target.value)} disabled={saving} />
@@ -814,8 +831,21 @@ function Calendar() {
               </div>
             )}
 
+            {detail.kind === "meeting" && detail.minutesTakerEmail && (
+              <div className="cal-detail-owner">Minutes taker: <b>{detail.minutesTakerName || detail.minutesTakerEmail}</b>{detail.minutesTakerEmail === actor.email ? " (you)" : ""}</div>
+            )}
+
             {detail.meetingId && (
-              <button className="cal-link cal-meeting-link" onClick={() => navigate("/meetings?minutes=" + detail.meetingId)}>Open in Meetings →</button>
+              <div className="cal-minutes-actions" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "10px", margin: "14px 0 4px" }}>
+                {detail.minutesTakerEmail === actor.email && detail.status !== "cancelled" && meetingHeld({ date: detail.date, status: "" }) && (
+                  <button className="modal-btn-primary" onClick={() => navigate("/minutes/" + detail.meetingId + "/upload")}>Add updated minutes</button>
+                )}
+                {detail.minutesTakerEmail === actor.email && detail.status !== "cancelled" && !meetingHeld({ date: detail.date, status: "" }) && (
+                  <span className="form-hint">You can upload the minutes once the meeting has been held.</span>
+                )}
+                <button className="modal-btn-secondary" onClick={() => navigate("/minutes/" + detail.meetingId)}>View updated minutes</button>
+                <button className="cal-link cal-meeting-link" onClick={() => navigate("/meetings")}>Open in Meetings →</button>
+              </div>
             )}
 
             {detailError && <div className="form-error">{detailError}</div>}

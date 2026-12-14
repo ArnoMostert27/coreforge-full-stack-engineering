@@ -242,6 +242,33 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // ================= Official meeting minutes =================
+    // One record per meeting: officialMinutes/{meetingId}. Everyone reads.
+    // ONLY the meeting's minute-taker (meetings.minutesTakerEmail) writes it,
+    // always as "pending". Someone other than the writer approves (Rule 06).
+    function isMinutesTaker(meetingId) {
+      return get(/databases/$(database)/documents/meetings/$(meetingId)).data.get('minutesTakerEmail', '') == myEmail();
+    }
+    function takerWrite(meetingId) {
+      return isSignedIn()
+        && isMinutesTaker(meetingId)
+        && request.resource.data.meetingId == meetingId
+        && request.resource.data.authorEmail == myEmail()
+        && request.resource.data.approvalStatus == 'pending'
+        && request.resource.data.approvedByEmail == null;
+    }
+    match /officialMinutes/{meetingId} {
+      allow read: if isSignedIn();
+      allow create: if takerWrite(meetingId);
+      allow update: if takerWrite(meetingId)
+        || (isSignedIn()
+            && resource.data.authorEmail != myEmail()
+            && changed().hasOnly(['approvalStatus', 'approvedByEmail', 'approvedByName', 'approvedAt'])
+            && request.resource.data.approvalStatus == 'approved'
+            && request.resource.data.approvedByEmail == myEmail());
+      allow delete: if isAdmin();
+    }
+
     // ================= Knowledge Base =================
     // Approved articles: everyone. Pending / sent back: the author + admins.
     // Anyone submits (always "pending"); only admins approve or send back.

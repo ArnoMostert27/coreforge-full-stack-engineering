@@ -2,6 +2,7 @@
 // CoreForge navigation. V1 structure plus the V2 additions:
 // Chat (Core), Improvements & Innovation (Business), Rules of Engagement (Knowledge).
 // Dec 2026: Knowledge Base (Knowledge) — company manuals, admin-approved.
+// Dec 2026: Updated Minutes (Knowledge) — official minutes per meeting.
 
 import {
   LayoutDashboard,
@@ -32,6 +33,7 @@ import {
   CalendarCheck,
   BadgeDollarSign,
   BookMarked,
+  FileCheck2,
 } from "lucide-react";
 
 export const NAV_SECTIONS = [
@@ -77,6 +79,7 @@ export const NAV_SECTIONS = [
       { to: "/knowledge-base", label: "Knowledge Base", icon: BookMarked, ready: true },
       { to: "/documentation", label: "Documentation", icon: BookOpen, ready: true },
       { to: "/meetings", label: "Meetings", icon: CalendarClock, ready: true },
+      { to: "/minutes", label: "Updated Minutes", icon: FileCheck2, ready: true },
       { to: "/decisions", label: "Decisions", icon: Network, ready: true },
       { to: "/rules-of-engagement", label: "Rules & Engagement", icon: ScrollText, ready: true },
       { to: "/document-templates", label: "Document Templates", icon: FileStack, ready: true },

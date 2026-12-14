@@ -37,6 +37,8 @@ import Workload from "./pages/Workload";
 import MonthlyReview from "./pages/MonthlyReview";
 import Rates from "./pages/Rates";
 import KnowledgeBase from "./pages/KnowledgeBase";
+import UpdatedMinutes from "./pages/UpdatedMinutes";
+import MinutesUpload from "./pages/MinutesUpload";
 import { NAV_SECTIONS } from "./navigation";
 
 const IMPLEMENTED = {
@@ -68,6 +70,7 @@ const IMPLEMENTED = {
   "/review": MonthlyReview,
   "/rates": Rates,
   "/knowledge-base": KnowledgeBase,
+  "/minutes": UpdatedMinutes,
 };
 
 const comingSoonRoutes = NAV_SECTIONS.flatMap((group) =>
@@ -112,6 +115,9 @@ function App() {
         <Route path="/review" element={<ProtectedRoute><MonthlyReview /></ProtectedRoute>} />
         <Route path="/rates" element={<ProtectedRoute><Rates /></ProtectedRoute>} />
         <Route path="/knowledge-base" element={<ProtectedRoute><KnowledgeBase /></ProtectedRoute>} />
+        <Route path="/minutes" element={<ProtectedRoute><UpdatedMinutes /></ProtectedRoute>} />
+        <Route path="/minutes/:meetingId" element={<ProtectedRoute><UpdatedMinutes /></ProtectedRoute>} />
+        <Route path="/minutes/:meetingId/upload" element={<ProtectedRoute><MinutesUpload /></ProtectedRoute>} />
 
         <Route path="/calendar" element={<ProtectedRoute><Calendar /></ProtectedRoute>} />
         <Route path="/search" element={<ProtectedRoute><Search /></ProtectedRoute>} />

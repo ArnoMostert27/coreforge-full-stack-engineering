@@ -40,6 +40,7 @@ const EVERYONE = [
   "/settings",
   "/accounts", // only entries shared with you; admins see all
   "/knowledge-base", // everyone reads + submits; admins approve
+  "/minutes", // official meeting minutes: view all; only the minute-taker uploads
 ];
 
 export const ROLE_ACCESS = {

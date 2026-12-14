@@ -15,7 +15,10 @@
 //     attendees: [{ email, name, response: pending|accepted|declined }],
 //     attendeeEmails: [emails],
 //     status: confirmed | pending | declined | cancelled,
-//     meetingId, createdAt, updatedAt }
+//     meetingId, minutesTakerEmail, minutesTakerName, createdAt, updatedAt }
+//
+// Dec 2026: a CoreForge meeting names ONE minute-taker. They are notified when
+// assigned, and the name is copied onto the linked Meetings record.
 //
 // People are keyed by lower-cased email (see utils/people.js).
 
@@ -36,6 +39,7 @@ import { emailKey } from "../utils/people";
 import { inputValueToTimestamp, toInputValue, toDisplay } from "../utils/dates";
 import { createMeeting } from "./meetingService";
 import { notify } from "./activityService";
+import { notifyMinutesTaker } from "./officialMinutesService";
 
 const entriesRef = collection(db, "calendarEntries");
 
@@ -130,6 +134,14 @@ function others(entry, actorEmail) {
   return (entry.attendees || []).map((a) => a.email).filter((e) => e !== emailKey(actorEmail));
 }
 
+// Minute-taker fields for an entry (only CoreForge meetings have one).
+function takerFields(data, directory) {
+  const isMeeting = (data.kind || "event") === "meeting" && data.scope !== "personal";
+  const email = isMeeting ? emailKey(data.minutesTakerEmail) : "";
+  const person = (directory || []).find((p) => p.email === email);
+  return { minutesTakerEmail: email, minutesTakerName: email ? (person?.name || email) : "" };
+}
+
 // A confirmed CoreForge meeting gets (or refreshes) its Meetings record.
 async function ensureMeeting(entry) {
   if (entry.kind !== "meeting" || entry.status !== "confirmed") return;
@@ -145,6 +157,8 @@ async function ensureMeeting(entry) {
     actionItems: "",
     status: "scheduled",
     calendarEventId: entry.id,
+    minutesTakerEmail: entry.minutesTakerEmail || "",
+    minutesTakerName: entry.minutesTakerName || "",
   };
   try {
     if (entry.meetingId) {
@@ -156,6 +170,8 @@ async function ensureMeeting(entry) {
         participants: fields.participants,
         agenda: fields.agenda,
         status: "scheduled",
+        minutesTakerEmail: fields.minutesTakerEmail,
+        minutesTakerName: fields.minutesTakerName,
         updatedAt: serverTimestamp(),
       });
     } else {
@@ -200,10 +216,15 @@ export async function createEntry(data, actor, directory, opts = {}) {
     seriesIndex: opts.seriesId ? opts.seriesIndex : null,
     seriesTotal: opts.seriesId ? opts.seriesTotal : null,
     repeat: opts.seriesId ? opts.repeat : "none",
+    ...takerFields({ ...data, scope: isCompany ? "coreforge" : "personal" }, directory),
     createdAt: serverTimestamp(),
   };
   const ref = await addDoc(entriesRef, payload);
   const entry = { id: ref.id, ...payload };
+
+  if (entry.minutesTakerEmail && !opts.quiet) {
+    notifyMinutesTaker({ takerEmail: entry.minutesTakerEmail, meetingTitle: entry.title, when: whenText(entry), link: "/calendar?entry=" + ref.id, actor });
+  }
 
   if (isCompany) {
     if (status === "pending" && !opts.quiet) {
@@ -277,6 +298,10 @@ export async function createSeries(data, actor, directory) {
   for (let i = 0; i < dates.length; i++) {
     ids.push(await createEntry({ ...data, date: dates[i] }, actor, directory, { quiet: true, seriesId, seriesIndex: i + 1, seriesTotal: dates.length, repeat }));
   }
+  const taker = takerFields(data, directory).minutesTakerEmail;
+  if (taker) {
+    notifyMinutesTaker({ takerEmail: taker, meetingTitle: data.title.trim() + ` (${dates.length} meetings, ${repeatLabel(repeat).toLowerCase()})`, when: "from " + toDisplay(inputValueToTimestamp(dates[0])), link: "/calendar?entry=" + ids[0], actor });
+  }
   const isCompany = data.scope === "coreforge";
   const recipients = isCompany ? (data.attendeeEmails || []).map(emailKey).filter((e) => e !== emailKey(actor.email)) : [];
   if (isCompany && recipients.length) {
@@ -334,8 +359,14 @@ export async function updateEntry(entry, data, actor, directory) {
     startTime: data.startTime || "",
     endTime: data.endTime || "",
     kind: data.kind || "event",
+    ...takerFields({ ...data, scope: entry.scope }, directory),
     updatedAt: serverTimestamp(),
   };
+
+  // Newly assigned (or changed) minute-taker → tell them.
+  if (base.minutesTakerEmail && base.minutesTakerEmail !== (entry.minutesTakerEmail || "")) {
+    notifyMinutesTaker({ takerEmail: base.minutesTakerEmail, meetingTitle: base.title, when: whenText({ ...entry, ...base }), link: "/calendar?entry=" + entry.id, actor });
+  }
 
   if (entry.scope !== "coreforge") {
     await updateDoc(ref, base);
