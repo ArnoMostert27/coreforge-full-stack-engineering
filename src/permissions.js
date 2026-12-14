@@ -14,7 +14,9 @@
 //
 // /finance (incl. invoices & payments) is admins only.
 // /rates is admins + managers.
-// /administration, /accounts, /security are admins only (absent from every list).
+// /administration and /security are admins only (absent from every list).
+// /accounts is open to everyone, but non-admins only see the entries an admin
+// shared with them (read-only). Admins see and manage all of them.
 //
 // ProtectedRoute uses canOpenPath() so a hidden page can't be opened by typing
 // its address. The Firestore rules enforce the same limits on the data itself.
@@ -36,6 +38,7 @@ const EVERYONE = [
   "/review",
   "/team",
   "/settings",
+  "/accounts", // only entries shared with you; admins see all
 ];
 
 export const ROLE_ACCESS = {

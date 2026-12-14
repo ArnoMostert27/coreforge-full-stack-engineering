@@ -1,9 +1,13 @@
 // src/services/accountService.js
 // Firestore operations for the Accounts module (platform logins, links).
 //
-// NOTE: credentials are stored as entered. Access is gated at the UI level to
-// admins only (see permissions.js). Lock the "accounts" collection down in your
-// Firestore security rules so only authenticated admin users can read it.
+// Access (Dec 2026):
+//   • Admins see and manage every entry.
+//   • Each entry has `sharedWith`: a list of lower-cased team emails. Those
+//     people (non-admins) can VIEW that entry, including its password. They
+//     can't add, edit or delete anything.
+//   • The Firestore rules enforce this: a non-admin can only read an entry
+//     whose `sharedWith` contains their own sign-in email.
 
 import {
   collection,
@@ -13,6 +17,7 @@ import {
   updateDoc,
   deleteDoc,
   query,
+  where,
   orderBy,
   serverTimestamp,
 } from "firebase/firestore";
@@ -22,6 +27,13 @@ const accountsRef = collection(db, "accounts");
 
 function clean(v) {
   return (v || "").trim();
+}
+
+// Unique, lower-cased, non-empty emails.
+function cleanEmails(list) {
+  return Array.from(
+    new Set((list || []).map((e) => String(e || "").trim().toLowerCase()).filter(Boolean))
+  );
 }
 
 function payload(data) {
@@ -37,13 +49,25 @@ function payload(data) {
     owner: clean(data.owner),
     links: clean(data.links),
     notes: clean(data.notes),
+    sharedWith: cleanEmails(data.sharedWith),
   };
 }
 
-export async function listAccounts() {
-  const q = query(accountsRef, orderBy("platform"));
-  const snapshot = await getDocs(q);
-  return snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+function byPlatform(a, b) {
+  return (a.platform || "").localeCompare(b.platform || "");
+}
+
+// Admins: every entry. Everyone else: only entries shared with their email.
+// (The non-admin query must match the Firestore rule, or Firestore refuses it.)
+export async function listAccounts({ isAdmin, email }) {
+  if (isAdmin) {
+    const snapshot = await getDocs(query(accountsRef, orderBy("platform")));
+    return snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+  }
+  const me = String(email || "").trim().toLowerCase();
+  if (!me) return [];
+  const snapshot = await getDocs(query(accountsRef, where("sharedWith", "array-contains", me)));
+  return snapshot.docs.map((d) => ({ id: d.id, ...d.data() })).sort(byPlatform);
 }
 
 export async function createAccount(data, createdBy) {

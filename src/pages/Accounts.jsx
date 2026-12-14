@@ -1,6 +1,9 @@
 // src/pages/Accounts.jsx
 // Shared account vault — platforms, logins and important links.
-// Admin-only via permissions.js. Passwords are masked until revealed.
+// Admins see and manage everything. For each entry, admins pick who else may
+// see it ("Who can see this"). Those people get a read-only view of just the
+// entries shared with them. Passwords are masked until revealed, and a
+// non-admin revealing or copying a password is written to the audit log.
 
 import { useState, useEffect, useMemo } from "react";
 import AppLayout from "../components/AppLayout";
@@ -12,6 +15,9 @@ import {
   deleteAccount,
 } from "../services/accountService";
 import { auditLog } from "../services/auditService";
+import { listUsers } from "../services/userService";
+import { teamDirectory } from "../utils/people";
+import { roleOf, isAdminRole } from "../permissions";
 import "../components/Modal.css";
 import "./Accounts.css";
 
@@ -38,6 +44,7 @@ const EMPTY_FORM = {
   owner: "",
   links: "",
   notes: "",
+  sharedWith: [],
 };
 
 function categoryLabel(v) {
@@ -67,8 +74,49 @@ function parseLinks(raw) {
     });
 }
 
+// Multi-select "dropdown": a button that opens a checklist of people.
+function ShareSelect({ people, value, onChange, disabled }) {
+  const [open, setOpen] = useState(false);
+  const selected = new Set(value || []);
+  const names = people.filter((p) => selected.has(p.email)).map((p) => p.name);
+  const summary = names.length === 0 ? "Admins only" : "Admins + " + names.join(", ");
+
+  function toggle(email) {
+    const next = new Set(selected);
+    if (next.has(email)) next.delete(email);
+    else next.add(email);
+    onChange(Array.from(next));
+  }
+
+  return (
+    <div className="acc-share">
+      <button type="button" className="form-input acc-share-btn" onClick={() => setOpen((o) => !o)} disabled={disabled} aria-expanded={open}>
+        <span className="acc-share-summary">{summary}</span>
+        <span className="acc-share-caret">{open ? "▴" : "▾"}</span>
+      </button>
+      {open && (
+        <div className="acc-share-panel">
+          {people.length === 0 && <div className="acc-share-empty">No non-admin team members yet.</div>}
+          {people.map((p) => (
+            <label className="acc-share-option" key={p.email}>
+              <input type="checkbox" checked={selected.has(p.email)} onChange={() => toggle(p.email)} disabled={disabled} />
+              <span className="acc-share-name">{p.name}</span>
+              <span className="acc-share-role">{p.role || "developer"}</span>
+            </label>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function Accounts() {
   const { user, profile } = useAuth();
+  const isAdmin = isAdminRole(roleOf(profile));
+  const myEmail = (user?.email || "").toLowerCase();
+
+  // Non-admin, active team members (admins always see everything).
+  const [people, setPeople] = useState([]);
 
   const [accounts, setAccounts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -95,7 +143,7 @@ function Accounts() {
     setLoading(true);
     setError("");
     try {
-      setAccounts(await listAccounts());
+      setAccounts(await listAccounts({ isAdmin, email: myEmail }));
     } catch (err) {
       console.error(err);
       setError("Could not load accounts.");
@@ -106,7 +154,20 @@ function Accounts() {
 
   useEffect(() => {
     load();
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isAdmin, myEmail]);
+
+  // Admins need the team list for "Who can see this".
+  useEffect(() => {
+    if (!isAdmin) return;
+    listUsers()
+      .then((users) => setPeople(teamDirectory(users).filter((p) => p.role !== "admin")))
+      .catch((err) => console.error("Could not load team for sharing:", err));
+  }, [isAdmin]);
+
+  function nameFor(email) {
+    return people.find((p) => p.email === email)?.name || email;
+  }
 
   // Hide every revealed password when the tab loses focus.
   useEffect(() => {
@@ -142,14 +203,28 @@ function Accounts() {
     }));
   }, [filtered]);
 
-  function toggleReveal(id) {
-    setRevealed((prev) => ({ ...prev, [id]: !prev[id] }));
+  // Non-admins viewing a shared password leave a trace in the audit log.
+  function logPasswordUse(a, how) {
+    if (isAdmin) return;
+    auditLog({
+      action: how === "copy" ? "Copy shared password" : "View shared password",
+      module: "Accounts",
+      user: actor,
+      details: `${how === "copy" ? "Copied" : "Viewed"} password for ${a.platform}`,
+    }).catch((err) => console.error(err));
   }
 
-  async function copy(value, key) {
+  function toggleReveal(a) {
+    const showing = !!revealed[a.id];
+    if (!showing) logPasswordUse(a, "view");
+    setRevealed((prev) => ({ ...prev, [a.id]: !prev[a.id] }));
+  }
+
+  async function copy(value, key, a) {
     if (!value) return;
     try {
       await navigator.clipboard.writeText(value);
+      if (a) logPasswordUse(a, "copy");
       setCopied(key);
       setTimeout(() => setCopied(""), 1400);
     } catch (err) {
@@ -178,6 +253,7 @@ function Accounts() {
       owner: a.owner || "",
       links: a.links || "",
       notes: a.notes || "",
+      sharedWith: Array.isArray(a.sharedWith) ? a.sharedWith : [],
     });
     setFormError("");
   }
@@ -206,7 +282,7 @@ function Accounts() {
           action: "Update account",
           module: "Accounts",
           user: actor,
-          details: `Updated ${form.platform} account entry`,
+          details: `Updated ${form.platform} account entry (shared with: ${form.sharedWith.length ? form.sharedWith.join(", ") : "admins only"})`,
         });
       } else {
         await createAccount(form, user?.uid);
@@ -214,7 +290,7 @@ function Accounts() {
           action: "Create account",
           module: "Accounts",
           user: actor,
-          details: `Added ${form.platform} account entry`,
+          details: `Added ${form.platform} account entry (shared with: ${form.sharedWith.length ? form.sharedWith.join(", ") : "admins only"})`,
         });
       }
       closeModal();
@@ -308,10 +384,10 @@ function Accounts() {
                 <span className="acc-mono acc-secret">
                   {show ? a.password : "••••••••••••"}
                 </span>
-                <button className="acc-mini-btn" onClick={() => toggleReveal(a.id)}>
+                <button className="acc-mini-btn" onClick={() => toggleReveal(a)}>
                   {show ? "Hide" : "Show"}
                 </button>
-                <button className="acc-mini-btn" onClick={() => copy(a.password, a.id + "-p")}>
+                <button className="acc-mini-btn" onClick={() => copy(a.password, a.id + "-p", a)}>
                   {copied === a.id + "-p" ? "Copied" : "Copy"}
                 </button>
               </div>
@@ -348,10 +424,21 @@ function Accounts() {
 
         {a.notes && <div className="acc-notes">{a.notes}</div>}
 
-        <div className="acc-card-actions">
-          <button className="acc-action-btn" onClick={() => openEdit(a)}>Edit</button>
-          <button className="acc-action-btn acc-action-danger" onClick={() => askDelete(a)}>Delete</button>
-        </div>
+        {isAdmin && (
+          <div className="acc-shared">
+            <span className="acc-field-label">Visible to</span>
+            <span className="acc-shared-value">
+              {Array.isArray(a.sharedWith) && a.sharedWith.length > 0 ? "Admins + " + a.sharedWith.map(nameFor).join(", ") : "Admins only"}
+            </span>
+          </div>
+        )}
+
+        {isAdmin && (
+          <div className="acc-card-actions">
+            <button className="acc-action-btn" onClick={() => openEdit(a)}>Edit</button>
+            <button className="acc-action-btn acc-action-danger" onClick={() => askDelete(a)}>Delete</button>
+          </div>
+        )}
       </div>
     );
   }
@@ -364,15 +451,22 @@ function Accounts() {
           {Object.values(revealed).some(Boolean) && (
             <button className="acc-hide-btn" onClick={() => setRevealed({})}>Hide All</button>
           )}
-          <button className="acc-new-btn" onClick={openCreate}>New Account</button>
+          {isAdmin && <button className="acc-new-btn" onClick={openCreate}>New Account</button>}
         </div>
       </div>
 
-      <div className="acc-warning">
-        <strong>Sensitive.</strong> Credentials here are stored as entered and are
-        visible to any CoreForge admin. Don't screen-share this page, and keep the
-        Firestore rules on the <code>accounts</code> collection locked to admins.
-      </div>
+      {isAdmin && (
+        <div className="acc-warning">
+          <strong>Sensitive.</strong> Admins see every entry. Use <em>Who can see this</em>{" "}
+          on an entry to share it with specific team members. Don't screen-share this page.
+        </div>
+      )}
+      {!isAdmin && (
+        <div className="acc-warning">
+          <strong>Shared with you.</strong> These logins were shared with you by an admin.
+          Don't pass them on or screen-share this page. Viewing or copying a password is logged.
+        </div>
+      )}
 
       <div className="acc-controls">
         <input
@@ -392,9 +486,9 @@ function Accounts() {
 
       {!loading && !error && filtered.length === 0 && (
         <div className="acc-empty">
-          {accounts.length === 0
-            ? "No accounts saved yet. Add your first platform above."
-            : "No accounts match the current filters."}
+          {accounts.length === 0 && isAdmin && "No accounts saved yet. Add your first platform above."}
+          {accounts.length === 0 && !isAdmin && "Nothing has been shared with you yet. Ask an admin if you need a login."}
+          {accounts.length > 0 && "No accounts match the current filters."}
         </div>
       )}
 
@@ -480,6 +574,12 @@ function Accounts() {
             <div className="form-field">
               <label className="form-label">Notes</label>
               <textarea className="form-input form-textarea" value={form.notes} onChange={(e) => field("notes", e.target.value)} disabled={saving} rows={3} />
+            </div>
+
+            <div className="form-field">
+              <label className="form-label">Who can see this</label>
+              <ShareSelect people={people} value={form.sharedWith} onChange={(v) => field("sharedWith", v)} disabled={saving} />
+              <div className="form-hint">Admins always see every entry. Tick anyone else who needs this login. They can view it, including the password, but not edit it.</div>
             </div>
 
             <div className="modal-actions">

@@ -57,8 +57,12 @@ service cloud.firestore {
 
     // ================= V1 =================
 
+    // Account vault: admins see and manage everything. A non-admin can only
+    // READ an entry whose sharedWith list contains their own sign-in email.
     match /accounts/{accountId} {
-      allow read, create, update, delete: if isAdmin();
+      allow read: if isAdmin()
+        || (isSignedIn() && request.auth.token.email.lower() in resource.data.sharedWith);
+      allow create, update, delete: if isAdmin();
     }
     // User records.
     // - Admins manage everyone (Administration page).
