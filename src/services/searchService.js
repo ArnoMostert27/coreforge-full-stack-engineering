@@ -1,5 +1,7 @@
 // src/services/searchService.js
 // Read-only global search across CoreForge collections.
+// Contracts, invoices and payments are role-limited by the Firestore rules, so a
+// role that can't read them simply gets no hits there (instead of a failed search).
 
 import { listProjects } from "./projectService";
 import { listTasks } from "./taskService";
@@ -27,7 +29,7 @@ export async function globalSearch(rawTerm) {
     projects, tasks, clients, contracts, invoices,
     payments, deployments, meetings, docs, decisions,
   ] = await Promise.all([
-    cached("projects", listProjects), cached("tasks", listTasks), cached("clients", listClients), cached("contracts", listContracts), cached("invoices", listInvoices).catch(() => []),
+    cached("projects", listProjects), cached("tasks", listTasks), cached("clients", listClients), cached("contracts", listContracts).catch(() => []), cached("invoices", listInvoices).catch(() => []),
     cached("payments", listPayments).catch(() => []), cached("deployments", listDeployments), cached("meetings", listMeetings), cached("docs", listDocs), cached("decisions", listDecisions),
   ]);
 

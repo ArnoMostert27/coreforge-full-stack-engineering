@@ -13,7 +13,8 @@ import "./Dashboard.css";
 function Dashboard() {
   // Company finances are admins only (same as the Finance app).
   const { profile } = useAuth();
-  const isAdmin = (profile?.role || "admin") === "admin";
+  // A missing role is a normal user, never admin.
+  const isAdmin = profile?.role === "admin";
   const [data, setData] = useState(null);
   const [finance, setFinance] = useState(null);
   const [loading, setLoading] = useState(true);

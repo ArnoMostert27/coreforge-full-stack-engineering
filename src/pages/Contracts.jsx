@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import AppLayout from "../components/AppLayout";
 import { useAuth } from "../context/AuthContext";
+import { roleOf, canEditContracts, isAdminRole } from "../permissions";
 import { listClients } from "../services/clientService";
 import { listProjects } from "../services/projectService";
 import {
@@ -41,7 +42,12 @@ function statusLabel(value) {
 }
 
 function Contracts() {
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
+  // Admin and manager add/edit contracts. Marketing views only.
+  // Deleting is admins only (matches the Firestore rules).
+  const role = roleOf(profile);
+  const canEdit = canEditContracts(role);
+  const canDelete = isAdminRole(role);
 
   const [contracts, setContracts] = useState([]);
   const [clients, setClients] = useState([]);
@@ -179,9 +185,11 @@ function Contracts() {
     <AppLayout>
       <div className="ct-head">
         <div className="page-title">Contracts</div>
-        <button className="ct-new-btn" onClick={openCreate}>
-          New Contract
-        </button>
+        {canEdit && (
+          <button className="ct-new-btn" onClick={openCreate}>
+            New Contract
+          </button>
+        )}
       </div>
 
       {loading && <div className="ct-status">Loading contracts…</div>}
@@ -220,15 +228,20 @@ function Contracts() {
                 </span>
               </div>
               <div className="ct-cell ct-cell-actions">
-                <button className="ct-action-btn" onClick={() => openEdit(c)}>
-                  Edit
-                </button>
-                <button
-                  className="ct-action-btn ct-action-danger"
-                  onClick={() => askDelete(c)}
-                >
-                  Delete
-                </button>
+                {canEdit && (
+                  <button className="ct-action-btn" onClick={() => openEdit(c)}>
+                    Edit
+                  </button>
+                )}
+                {canDelete && (
+                  <button
+                    className="ct-action-btn ct-action-danger"
+                    onClick={() => askDelete(c)}
+                  >
+                    Delete
+                  </button>
+                )}
+                {!canEdit && !canDelete && <span style={{ fontFamily: "var(--cf-font-mono)", fontSize: "10px", textTransform: "uppercase", letterSpacing: "1px", color: "var(--cf-text-dim)" }}>View only</span>}
               </div>
             </div>
           ))}

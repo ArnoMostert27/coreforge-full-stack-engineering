@@ -1,0 +1,274 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ================= Team allowlist =================
+    // Only these Firebase Auth accounts can access CoreForge.
+    // To add or remove a team member: edit this list and Publish.
+    function isTeamMember() {
+      return request.auth.uid in [
+        'KL1b85ySo5d9aTpwiSGdRxMj5ar1',   // arnomostert27@gmail.com
+        'xiuDELLN9ifG5dLljcjxcF0U6fi1',   // ruan.vanniekerk@live.com
+        'GHCaqgwlsCTgUrRyNo2EnkIH1N22',   // christobezuidenhout08@gmail.com (marketing, part-time)
+        'zoPpwASzylZoT5GxHeu3tBmHRJg1'    // stephenza@gmail.com (developer, part-time)
+      ];
+    }
+
+    // Signed in AND on the team list.
+    // Every rule below goes through this, so the allowlist covers everything.
+    function isSignedIn() {
+      return request.auth != null && isTeamMember();
+    }
+
+    function hasProfile() {
+      return exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function myRole() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+    }
+
+    // Signed in, on the team, has a user record, and holds one of these roles.
+    function hasRole(roles) {
+      return isSignedIn() && hasProfile() && myRole() in roles;
+    }
+
+    function isAdmin() {
+      return hasRole(['admin']);
+    }
+
+    // Admins + managers
+    function isManager() {
+      return hasRole(['admin', 'manager']);
+    }
+
+    // Admins + managers + marketing (client work)
+    function isSales() {
+      return hasRole(['admin', 'manager', 'marketing']);
+    }
+
+    function myEmail() {
+      return request.auth.token.email.lower();
+    }
+
+    function changed() {
+      return request.resource.data.diff(resource.data).affectedKeys();
+    }
+
+    // ================= V1 =================
+
+    match /accounts/{accountId} {
+      allow read, create, update, delete: if isAdmin();
+    }
+    // User records.
+    // - Admins manage everyone (Administration page).
+    // - First login: you may create ONLY your own record, ONLY as developer.
+    // - Nobody but an admin can change a role or status.
+    match /users/{userId} {
+      allow read: if isSignedIn();
+      allow create: if isAdmin()
+        || (isSignedIn()
+            && userId == request.auth.uid
+            && request.resource.data.role == 'developer');
+      allow update: if isAdmin()
+        || (isSignedIn()
+            && userId == request.auth.uid
+            && !changed().hasAny(['role', 'status']));
+      allow delete: if isAdmin();
+    }
+    match /projects/{projectId} {
+      allow read, create, update: if isSignedIn();
+      allow delete: if isAdmin();
+    }
+    match /tasks/{taskId} {
+      allow read, create, update: if isSignedIn();
+      allow delete: if isAdmin();
+    }
+    match /milestones/{milestoneId} {
+      allow read, create, update: if isSignedIn();
+      allow delete: if isAdmin();
+    }
+
+    // Clients: everyone on the team can view; admin, manager and marketing
+    // add and edit; only admins delete.
+    match /clients/{clientId} {
+      allow read: if isSignedIn();
+      allow create, update: if isSales();
+      allow delete: if isAdmin();
+    }
+
+    // Contracts: admin, manager and marketing can view; admin and manager
+    // add and edit; only admins delete. Developers have no access.
+    match /contracts/{contractId} {
+      allow read: if isSales();
+      allow create, update: if isManager();
+      allow delete: if isAdmin();
+    }
+
+    // Invoices & payments live in Finance now — admins only.
+    match /invoices/{invoiceId} {
+      allow read, create, update, delete: if isAdmin();
+    }
+    match /payments/{paymentId} {
+      allow read, create, update, delete: if isAdmin();
+    }
+
+    match /deployments/{deploymentId} {
+      allow read, create, update: if isSignedIn();
+      allow delete: if isAdmin();
+    }
+    match /environments/{environmentId} {
+      allow read, create, update: if isSignedIn();
+      allow delete: if isAdmin();
+    }
+    match /meetings/{meetingId} {
+      allow read, create, update: if isSignedIn();
+      allow delete: if isAdmin();
+    }
+    match /documentation/{docId} {
+      allow read, create, update: if isSignedIn();
+      allow delete: if isAdmin();
+    }
+    match /decisions/{decisionId} {
+      allow read, create, update: if isSignedIn();
+      allow delete: if isAdmin();
+    }
+
+    // Announcements: admins + managers post; everyone can acknowledge.
+    match /announcements/{announcementId} {
+      allow read: if isSignedIn();
+      allow create, delete: if isManager();
+      allow update: if isManager()
+        || (isSignedIn() && changed().hasOnly(['ackEmails', 'ackLog']));
+    }
+
+    match /notificationReads/{readId} {
+      allow read, create, update: if isSignedIn();
+      allow delete: if isAdmin();
+    }
+
+    // Audit log: everyone's actions are recorded; only admins can read it.
+    // Never edited or removed.
+    match /auditLogs/{logId} {
+      allow create: if isSignedIn();
+      allow read: if isAdmin();
+    }
+
+    // Company settings: everyone can read; only admins change them.
+    // (Themes are per device and never stored here.)
+    match /settings/{settingId} {
+      allow read: if isSignedIn();
+      allow create, update: if isAdmin();
+    }
+
+    // ================= V2 =================
+
+    match /activity/{activityId} {
+      allow read, create: if isSignedIn();
+      allow update: if isSignedIn() && changed().hasOnly(['readBy']);
+      allow delete: if isAdmin();
+    }
+
+    match /taskComms/{commId} {
+      allow read, create: if isSignedIn();
+      allow update: if false;
+      allow delete: if isSignedIn();
+    }
+
+    // Meeting minutes (Rule 06): the writer edits; someone else approves.
+    // The writer can never approve their own minutes.
+    match /meetingMinutes/{minutesId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn()
+        && request.resource.data.authorEmail == myEmail()
+        && request.resource.data.get('approvedByEmail', null) == null;
+      allow update: if isSignedIn() && (
+        // writer: edit freely, but no self-approval
+        (resource.data.authorEmail == myEmail()
+          && (request.resource.data.get('approvedByEmail', null) == null
+              || !changed().hasAny(['approvalStatus', 'approvedByEmail'])))
+        ||
+        // anyone else: approve, or record tasks created from the minutes
+        (resource.data.authorEmail != myEmail()
+          && changed().hasOnly(['approvalStatus', 'approvedByEmail', 'approvedByName', 'approvedAt', 'taskIds', 'tasksCreatedAt'])
+          && (!changed().hasAny(['approvalStatus', 'approvedByEmail'])
+              || (request.resource.data.approvalStatus == 'approved'
+                  && request.resource.data.approvedByEmail == myEmail())))
+      );
+      allow delete: if isSignedIn();
+    }
+
+    // Calendar: admins (the co-founders) see every entry, including each
+    // other's personal ones (Team Calendar + free-slot finder). Everyone else
+    // sees CoreForge entries and their own personal entries.
+    match /calendarEntries/{entryId} {
+      allow read: if isSignedIn()
+        && (resource.data.scope == 'coreforge' || resource.data.ownerEmail == myEmail() || isAdmin());
+      allow create: if isSignedIn() && request.resource.data.ownerEmail == myEmail();
+      allow update: if isSignedIn()
+        && (resource.data.ownerEmail == myEmail() || myEmail() in resource.data.attendeeEmails);
+      allow delete: if isSignedIn() && resource.data.ownerEmail == myEmail();
+    }
+
+    match /chatChannels/{channelId} {
+      allow read: if isSignedIn();
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || (isSignedIn()
+        && changed().hasOnly(['lastMessageAt', 'lastMessageAuthorEmail']));
+
+      match /messages/{messageId} {
+        allow read: if isSignedIn();
+        allow create: if isSignedIn() && request.resource.data.authorEmail == myEmail();
+        allow update: if false;
+        allow delete: if isSignedIn()
+          && (resource.data.authorEmail == myEmail() || isAdmin());
+      }
+    }
+
+    match /ideas/{ideaId} {
+      allow read, create: if isSignedIn();
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
+    // AI spend tracker (R50/month cap) — written by api/briefing-ai.js
+    // with the signed-in user's token.
+    match /aiUsage/{monthId} {
+      allow read, create, update: if isSignedIn();
+      allow delete: if isAdmin();
+    }
+
+    // ================= Rates (admins + managers) =================
+
+    match /rateSheets/{sheetId} {
+      allow read, create, update, delete: if isManager();
+    }
+    match /projectRates/{rateId} {
+      allow read, create, update, delete: if isManager();
+    }
+    match /fixedCosts/{costId} {
+      allow read, create, update, delete: if isManager();
+    }
+
+    // ================= Finance (admins only) =================
+
+    match /finAccounts/{id}        { allow read, create, update, delete: if isAdmin(); }
+    match /finTransactions/{id}    { allow read, create, update, delete: if isAdmin(); }
+    match /finExpenses/{id}        { allow read, create, update, delete: if isAdmin(); }
+    match /finSubscriptions/{id}   { allow read, create, update, delete: if isAdmin(); }
+    match /finRecurringIncome/{id} { allow read, create, update, delete: if isAdmin(); }
+    match /finIncomeProjects/{id}  { allow read, create, update, delete: if isAdmin(); }
+    match /finCommissions/{id}     { allow read, create, update, delete: if isAdmin(); }
+    match /finReimbursements/{id}  { allow read, create, update, delete: if isAdmin(); }
+    match /finAssets/{id}          { allow read, create, update, delete: if isAdmin(); }
+    match /finCategories/{id}      { allow read, create, update, delete: if isAdmin(); }
+    match /finSettings/{id}        { allow read, create, update, delete: if isAdmin(); }
+    match /finLocks/{id}           { allow read, create, update, delete: if isAdmin(); }
+
+    // Audit trail: add and read only — never edited or removed.
+    match /finAudit/{id} {
+      allow read, create: if isAdmin();
+      allow update, delete: if false;
+    }
+  }
+}

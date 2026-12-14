@@ -1,7 +1,7 @@
 // src/pages/Settings.jsx
-// Company, application, appearance, and notification settings.
-// Appearance → Theme is personal: it applies instantly and is remembered on
-// this device. Everything else is company-wide and needs "Save Settings".
+// Appearance (theme) is personal and open to everyone: it applies instantly and
+// is remembered on this device. Company, Application, Notifications and
+// Dashboard Density are company-wide and admins only ("Save Settings").
 
 import { useState, useEffect } from "react";
 import AppLayout from "../components/AppLayout";
@@ -14,12 +14,15 @@ import {
 import { auditLog } from "../services/auditService";
 import { CURRENCY_OPTIONS } from "../utils/money";
 import { THEMES, getSavedTheme, saveTheme } from "../theme";
+import { roleOf, canEditCompanySettings } from "../permissions";
 import "./Settings.css";
 
 function Settings() {
   const { user, profile } = useAuth();
+  const isAdmin = canEditCompanySettings(roleOf(profile));
+
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(isAdmin);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [savedMsg, setSavedMsg] = useState("");
@@ -28,6 +31,8 @@ function Settings() {
   const actor = profile?.displayName || user?.email || "unknown";
 
   useEffect(() => {
+    // Only admins see or change company settings, so only they load them.
+    if (!isAdmin) return;
     async function load() {
       setLoading(true);
       setError("");
@@ -41,7 +46,7 @@ function Settings() {
       }
     }
     load();
-  }, []);
+  }, [isAdmin]);
 
   function field(f, v) {
     setSettings((prev) => ({ ...prev, [f]: v }));
@@ -53,6 +58,7 @@ function Settings() {
   }
 
   async function handleSave() {
+    if (!isAdmin) return;
     setSaving(true);
     setError("");
     setSavedMsg("");
@@ -86,65 +92,20 @@ function Settings() {
     <AppLayout>
       <div className="set-head">
         <div className="page-title">Settings</div>
-        <div className="set-head-actions">
-          {savedMsg && <span className="set-saved">{savedMsg}</span>}
-          <button className="set-save-btn" onClick={handleSave} disabled={saving}>
-            {saving ? "Saving…" : "Save Settings"}
-          </button>
-        </div>
+        {isAdmin && (
+          <div className="set-head-actions">
+            {savedMsg && <span className="set-saved">{savedMsg}</span>}
+            <button className="set-save-btn" onClick={handleSave} disabled={saving}>
+              {saving ? "Saving…" : "Save Settings"}
+            </button>
+          </div>
+        )}
       </div>
 
       {error && <div className="set-status set-error">{error}</div>}
 
       <div className="set-grid">
-        {/* Company */}
-        <div className="set-panel">
-          <div className="set-panel-title">Company</div>
-          <div className="set-field">
-            <label className="set-label">Company Name</label>
-            <input className="set-input" value={settings.companyName} onChange={(e) => field("companyName", e.target.value)} />
-          </div>
-          <div className="set-field">
-            <label className="set-label">Contact Email</label>
-            <input className="set-input" type="email" value={settings.contactEmail} onChange={(e) => field("contactEmail", e.target.value)} />
-          </div>
-          <div className="set-field">
-            <label className="set-label">Phone Number</label>
-            <input className="set-input" value={settings.phone} onChange={(e) => field("phone", e.target.value)} />
-          </div>
-          <div className="set-field">
-            <label className="set-label">Address</label>
-            <input className="set-input" value={settings.address} onChange={(e) => field("address", e.target.value)} />
-          </div>
-        </div>
-
-        {/* Application */}
-        <div className="set-panel">
-          <div className="set-panel-title">Application</div>
-          <div className="set-field">
-            <label className="set-label">Default Currency</label>
-            <select className="set-input" value={settings.defaultCurrency} onChange={(e) => field("defaultCurrency", e.target.value)}>
-              {CURRENCY_OPTIONS.map((c) => (<option key={c.value} value={c.value}>{c.label}</option>))}
-            </select>
-          </div>
-          <div className="set-field">
-            <label className="set-label">Date Format</label>
-            <select className="set-input" value={settings.dateFormat} onChange={(e) => field("dateFormat", e.target.value)}>
-              <option value="DD MMM YYYY">DD MMM YYYY</option>
-              <option value="YYYY-MM-DD">YYYY-MM-DD</option>
-              <option value="MM/DD/YYYY">MM/DD/YYYY</option>
-            </select>
-          </div>
-          <div className="set-field">
-            <label className="set-label">Time Format</label>
-            <select className="set-input" value={settings.timeFormat} onChange={(e) => field("timeFormat", e.target.value)}>
-              <option value="24h">24-hour</option>
-              <option value="12h">12-hour</option>
-            </select>
-          </div>
-        </div>
-
-        {/* Appearance */}
+        {/* Appearance — everyone */}
         <div className="set-panel set-panel-wide">
           <div className="set-panel-title">Appearance</div>
           <div className="set-field">
@@ -175,35 +136,86 @@ function Settings() {
             </div>
             <div className="set-hint">Applies instantly and is remembered on this device. Each team member picks their own.</div>
           </div>
-          <div className="set-field set-field-narrow">
-            <label className="set-label">Dashboard Density</label>
-            <select className="set-input" value={settings.dashboardDensity} onChange={(e) => field("dashboardDensity", e.target.value)}>
-              <option value="comfortable">Comfortable</option>
-              <option value="compact">Compact</option>
-            </select>
-          </div>
         </div>
 
-        {/* Notifications */}
-        <div className="set-panel">
-          <div className="set-panel-title">Notifications</div>
-          <label className="set-check">
-            <input type="checkbox" checked={settings.notifyOverdueInvoices} onChange={(e) => field("notifyOverdueInvoices", e.target.checked)} />
-            <span>Overdue invoice alerts</span>
-          </label>
-          <label className="set-check">
-            <input type="checkbox" checked={settings.notifyUpcomingMeetings} onChange={(e) => field("notifyUpcomingMeetings", e.target.checked)} />
-            <span>Upcoming meeting alerts</span>
-          </label>
-          <label className="set-check">
-            <input type="checkbox" checked={settings.notifyTaskDue} onChange={(e) => field("notifyTaskDue", e.target.checked)} />
-            <span>Task due alerts</span>
-          </label>
-          <label className="set-check">
-            <input type="checkbox" checked={settings.notifyDeployments} onChange={(e) => field("notifyDeployments", e.target.checked)} />
-            <span>Deployment alerts</span>
-          </label>
-        </div>
+        {isAdmin && (
+          <>
+            {/* Company — admins */}
+            <div className="set-panel">
+              <div className="set-panel-title">Company</div>
+              <div className="set-field">
+                <label className="set-label">Company Name</label>
+                <input className="set-input" value={settings.companyName} onChange={(e) => field("companyName", e.target.value)} />
+              </div>
+              <div className="set-field">
+                <label className="set-label">Contact Email</label>
+                <input className="set-input" type="email" value={settings.contactEmail} onChange={(e) => field("contactEmail", e.target.value)} />
+              </div>
+              <div className="set-field">
+                <label className="set-label">Phone Number</label>
+                <input className="set-input" value={settings.phone} onChange={(e) => field("phone", e.target.value)} />
+              </div>
+              <div className="set-field">
+                <label className="set-label">Address</label>
+                <input className="set-input" value={settings.address} onChange={(e) => field("address", e.target.value)} />
+              </div>
+            </div>
+
+            {/* Application — admins */}
+            <div className="set-panel">
+              <div className="set-panel-title">Application</div>
+              <div className="set-field">
+                <label className="set-label">Default Currency</label>
+                <select className="set-input" value={settings.defaultCurrency} onChange={(e) => field("defaultCurrency", e.target.value)}>
+                  {CURRENCY_OPTIONS.map((c) => (<option key={c.value} value={c.value}>{c.label}</option>))}
+                </select>
+              </div>
+              <div className="set-field">
+                <label className="set-label">Date Format</label>
+                <select className="set-input" value={settings.dateFormat} onChange={(e) => field("dateFormat", e.target.value)}>
+                  <option value="DD MMM YYYY">DD MMM YYYY</option>
+                  <option value="YYYY-MM-DD">YYYY-MM-DD</option>
+                  <option value="MM/DD/YYYY">MM/DD/YYYY</option>
+                </select>
+              </div>
+              <div className="set-field">
+                <label className="set-label">Time Format</label>
+                <select className="set-input" value={settings.timeFormat} onChange={(e) => field("timeFormat", e.target.value)}>
+                  <option value="24h">24-hour</option>
+                  <option value="12h">12-hour</option>
+                </select>
+              </div>
+              <div className="set-field">
+                <label className="set-label">Dashboard Density</label>
+                <select className="set-input" value={settings.dashboardDensity} onChange={(e) => field("dashboardDensity", e.target.value)}>
+                  <option value="comfortable">Comfortable</option>
+                  <option value="compact">Compact</option>
+                </select>
+              </div>
+            </div>
+
+            {/* Notifications — admins */}
+            <div className="set-panel">
+              <div className="set-panel-title">Notifications</div>
+              <label className="set-check">
+                <input type="checkbox" checked={settings.notifyOverdueInvoices} onChange={(e) => field("notifyOverdueInvoices", e.target.checked)} />
+                <span>Overdue invoice alerts</span>
+              </label>
+              <label className="set-check">
+                <input type="checkbox" checked={settings.notifyUpcomingMeetings} onChange={(e) => field("notifyUpcomingMeetings", e.target.checked)} />
+                <span>Upcoming meeting alerts</span>
+              </label>
+              <label className="set-check">
+                <input type="checkbox" checked={settings.notifyTaskDue} onChange={(e) => field("notifyTaskDue", e.target.checked)} />
+                <span>Task due alerts</span>
+              </label>
+              <label className="set-check">
+                <input type="checkbox" checked={settings.notifyDeployments} onChange={(e) => field("notifyDeployments", e.target.checked)} />
+                <span>Deployment alerts</span>
+              </label>
+            </div>
+          </>
+        )}
       </div>
     </AppLayout>
   );

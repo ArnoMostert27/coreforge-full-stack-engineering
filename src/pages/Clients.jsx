@@ -5,6 +5,7 @@
 import { useState, useEffect } from "react";
 import AppLayout from "../components/AppLayout";
 import { useAuth } from "../context/AuthContext";
+import { roleOf, canEditClients, isAdminRole } from "../permissions";
 import {
   createClient,
   listClients,
@@ -37,7 +38,12 @@ function statusLabel(value) {
 }
 
 function Clients() {
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
+  // Admin, manager and marketing add/edit clients. Developers view only.
+  // Deleting is admins only (matches the Firestore rules).
+  const role = roleOf(profile);
+  const canEdit = canEditClients(role);
+  const canDelete = isAdminRole(role);
 
   const [clients, setClients] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -180,9 +186,11 @@ function Clients() {
           <button className="clients-export-btn" onClick={() => handleExport("pdf")} disabled={!!exporting || clients.length === 0}>
             {exporting === "pdf" ? "Exporting…" : "Export PDF"}
           </button>
-          <button className="clients-new-btn" onClick={openCreate}>
-            New Client
-          </button>
+          {canEdit && (
+            <button className="clients-new-btn" onClick={openCreate}>
+              New Client
+            </button>
+          )}
         </div>
       </div>
       {exportError && <div className="clients-status clients-error">{exportError}</div>}
@@ -223,18 +231,23 @@ function Clients() {
                 </span>
               </div>
               <div className="clients-cell clients-cell-actions">
-                <button
-                  className="clients-action-btn"
-                  onClick={() => openEdit(c)}
-                >
-                  Edit
-                </button>
-                <button
-                  className="clients-action-btn clients-action-danger"
-                  onClick={() => askDelete(c)}
-                >
-                  Delete
-                </button>
+                {canEdit && (
+                  <button
+                    className="clients-action-btn"
+                    onClick={() => openEdit(c)}
+                  >
+                    Edit
+                  </button>
+                )}
+                {canDelete && (
+                  <button
+                    className="clients-action-btn clients-action-danger"
+                    onClick={() => askDelete(c)}
+                  >
+                    Delete
+                  </button>
+                )}
+                {!canEdit && !canDelete && <span style={{ fontFamily: "var(--cf-font-mono)", fontSize: "10px", textTransform: "uppercase", letterSpacing: "1px", color: "var(--cf-text-dim)" }}>View only</span>}
               </div>
             </div>
           ))}

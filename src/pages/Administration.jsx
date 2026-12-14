@@ -19,6 +19,7 @@ import "./Administration.css";
 const ROLE_OPTIONS = [
   { value: "admin", label: "Admin" },
   { value: "manager", label: "Manager" },
+  { value: "marketing", label: "Marketing" },
   { value: "developer", label: "Developer" },
 ];
 
@@ -96,6 +97,7 @@ function Administration() {
       total: users.length,
       admins: users.filter((u) => u.role === "admin").length,
       managers: users.filter((u) => u.role === "manager").length,
+      marketing: users.filter((u) => u.role === "marketing").length,
       developers: users.filter((u) => u.role === "developer").length,
     };
   }, [users]);
@@ -221,7 +223,8 @@ function Administration() {
 
       <div className="adm-note">
         User records manage roles and access. Sign-in accounts are created in the
-        Firebase console.
+        Firebase console, and each new person's UID must be added to the team
+        allowlist in the Firestore rules.
       </div>
 
       {!loading && !error && (
@@ -229,6 +232,7 @@ function Administration() {
           <div className="adm-metric"><div className="adm-metric-label">Total Users</div><div className="adm-metric-value">{String(metrics.total).padStart(2, "0")}</div></div>
           <div className="adm-metric"><div className="adm-metric-label">Admins</div><div className="adm-metric-value tone-accent">{String(metrics.admins).padStart(2, "0")}</div></div>
           <div className="adm-metric"><div className="adm-metric-label">Managers</div><div className="adm-metric-value tone-info">{String(metrics.managers).padStart(2, "0")}</div></div>
+          <div className="adm-metric"><div className="adm-metric-label">Marketing</div><div className="adm-metric-value tone-marketing">{String(metrics.marketing).padStart(2, "0")}</div></div>
           <div className="adm-metric"><div className="adm-metric-label">Developers</div><div className="adm-metric-value tone-ok">{String(metrics.developers).padStart(2, "0")}</div></div>
         </div>
       )}

@@ -19,7 +19,8 @@ export async function loadCalendarEvents() {
     await Promise.all([
       cached("tasks", listTasks),
       cached("projects", listProjects),
-      cached("contracts", listContracts),
+      // Contracts are role-limited (developers can't read them).
+      cached("contracts", listContracts).catch(() => []),
       cached("invoices", listInvoices).catch(() => []),
       cached("meetings", listMeetings),
       cached("deployments", listDeployments),
