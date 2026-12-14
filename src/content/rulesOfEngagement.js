@@ -2,7 +2,7 @@
 // Content for the static Rules & Engagement page.
 // Source: Core_Forge_Rules_and_Engagement.pdf, page 1 (rules 01-05) + guiding principle.
 // Rule 06 (signed meeting minutes) added Dec 2026.
-// Rules 07-17 added 14 Dec 2026 (new part-time staff). They carry isNew: true,
+// Rules 07-18 added 14 Dec 2026 (new part-time staff). They carry isNew: true,
 // which shows a "NEW" badge on the page. Remove isNew once everyone has read them.
 //
 // This is the ONLY file to edit when the guidelines change.
@@ -111,6 +111,12 @@ export const RULES_OF_ENGAGEMENT = {
       heading: "Knowledge Base articles are mandatory",
       intro:
         "All employees shall follow the approved Knowledge Base articles at all times when performing company work. AI assistants such as ChatGPT, Gemini or Claude shall not be used as a substitute for an approved article or manual. Where no article exists for the task at hand, the employee shall contact a Director (CFO Arno Mostert or CTO Ruan van Niekerk) by phone or email for guidance, and the Directors will assist in creating the required article.",
+      isNew: true,
+    },
+    {
+      heading: "Approved AI platforms only",
+      intro:
+        "Employees may only use AI platforms that have been approved by the Directors (CFO Arno Mostert and CTO Ruan van Niekerk). No other AI tool shall be used for company or client work, and no company or client information shall be entered into an unapproved AI platform. The current list of approved AI platforms is published in the Knowledge Base.",
       isNew: true,
     },
   ],
