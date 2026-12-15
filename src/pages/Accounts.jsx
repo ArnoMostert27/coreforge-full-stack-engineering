@@ -18,6 +18,7 @@ import { auditLog } from "../services/auditService";
 import { listUsers } from "../services/userService";
 import { teamDirectory } from "../utils/people";
 import { roleOf, isAdminRole } from "../permissions";
+import { STANDARD_ACCOUNTS } from "../content/standardAccounts";
 import "../components/Modal.css";
 import "./Accounts.css";
 
@@ -137,6 +138,8 @@ function Accounts() {
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
 
+  const [seeding, setSeeding] = useState(false);
+
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
 
@@ -192,6 +195,48 @@ function Accounts() {
         .includes(term);
     });
   }, [accounts, search, categoryFilter]);
+
+  // Standard company entries (src/content/standardAccounts.js) not saved yet.
+  const missingStandard = useMemo(() => {
+    if (!isAdmin) return [];
+    const have = new Set(accounts.map((a) => (a.platform || "").trim().toLowerCase()));
+    return STANDARD_ACCOUNTS.filter((s) => !have.has(s.platform.trim().toLowerCase()));
+  }, [accounts, isAdmin]);
+
+  // First names in shareWith -> the matching team member's email.
+  function emailsFor(firstNames) {
+    return (firstNames || [])
+      .map((first) => {
+        const f = first.toLowerCase();
+        return people.find((p) => (p.name || "").toLowerCase().startsWith(f))?.email;
+      })
+      .filter(Boolean);
+  }
+
+  async function addStandard() {
+    if (!isAdmin || missingStandard.length === 0) return;
+    setSeeding(true);
+    setError("");
+    try {
+      for (const s of missingStandard) {
+        const { shareWith, ...fields } = s;
+        const entry = { ...EMPTY_FORM, ...fields, sharedWith: emailsFor(shareWith) };
+        await createAccount(entry, user?.uid);
+        await auditLog({
+          action: "Create account",
+          module: "Accounts",
+          user: actor,
+          details: `Added standard ${entry.platform} entry (shared with: ${entry.sharedWith.length ? entry.sharedWith.join(", ") : "admins only"})`,
+        });
+      }
+      await load();
+    } catch (err) {
+      console.error(err);
+      setError("Could not add all the standard entries. Refresh and try again.");
+    } finally {
+      setSeeding(false);
+    }
+  }
 
   const grouped = useMemo(() => {
     const map = new Map();
@@ -453,6 +498,16 @@ function Accounts() {
         <div className="acc-head-actions">
           {Object.values(revealed).some(Boolean) && (
             <button className="acc-hide-btn" onClick={() => setRevealed({})}>Hide All</button>
+          )}
+          {isAdmin && !loading && missingStandard.length > 0 && (
+            <button
+              className="acc-hide-btn"
+              onClick={addStandard}
+              disabled={seeding || people.length === 0}
+              title={missingStandard.map((s) => s.platform).join(", ")}
+            >
+              {seeding ? "Adding…" : `Add standard entries (${missingStandard.length})`}
+            </button>
           )}
           {isAdmin && <button className="acc-new-btn" onClick={openCreate}>New Account</button>}
         </div>
