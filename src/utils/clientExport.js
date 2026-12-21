@@ -3,12 +3,17 @@
 //   - CSV  (opens in Excel / Google Sheets — for importing elsewhere)
 //   - PDF  (readable handover document)
 // Read-only: nothing in CoreForge is changed or deleted.
+// Dec 2026: includes every Leads detail (type, role, location, all numbers,
+// projects, priority, account manager, source, value, follow-up) and the
+// notes from the lead history. Value is left out for view-only roles.
 
 import { jsPDF } from "jspdf";
 import { listClients } from "../services/clientService";
 import { listContracts } from "../services/contractService";
 import { listProjects } from "../services/projectService";
 import { toDisplay } from "./dates";
+import { nameForEmail } from "./people";
+import { PRIORITY_MAP } from "../content/leadsConfig";
 
 const STATUS = { lead: "Lead", active: "Active", inactive: "Inactive" };
 
@@ -27,8 +32,22 @@ function today() {
   return new Date().toISOString().slice(0, 10);
 }
 
+function phonesOf(c) {
+  if (c.phones && c.phones.length) return c.phones.map((p) => `${p.number} (${p.label})`).join("; ");
+  return c.phone || "";
+}
+
+function leadNotes(c) {
+  return (c.leadHistory || [])
+    .filter((a) => a.type === "note")
+    .map((a) => a.text)
+    .join(" | ");
+}
+
 // One row per client with everything attached.
-export async function buildClientExport() {
+// options.directory: team directory (for account manager names)
+// options.includeValue: false hides the rand value (view-only roles)
+export async function buildClientExport({ directory = [], includeValue = true } = {}) {
   const [clients, contracts, projects] = await Promise.all([listClients(), listContracts(), listProjects()]);
   const projectName = (id) => projects.find((p) => p.id === id)?.name || "";
 
@@ -36,9 +55,20 @@ export async function buildClientExport() {
     const own = contracts.filter((k) => k.clientId === c.id);
     return {
       companyName: c.companyName || "",
+      type: c.type === "person" ? "Person" : "Company",
       primaryContact: c.primaryContact || "",
+      contactRole: c.contactRole || "",
+      location: c.location || "",
       email: c.email || "",
-      phone: c.phone || "",
+      phone: phonesOf(c),
+      projects: (c.projects || []).join("; "),
+      priority: PRIORITY_MAP[c.priority] ? PRIORITY_MAP[c.priority].label : "",
+      manager: c.assignedTo ? nameForEmail(directory, c.assignedTo) : "",
+      source: c.source || "",
+      value: includeValue && c.value !== null && c.value !== undefined ? money(c.value, "ZAR") : "",
+      followUp: c.followUpDate || "",
+      fromLead: c.leadId ? "Yes" : "",
+      leadNotes: leadNotes(c),
       address: c.address || "",
       website: c.website || "",
       status: STATUS[c.status] || c.status || "",
@@ -78,11 +108,15 @@ function download(blob, filename) {
 
 export function exportClientsCsv(rows) {
   const header = [
-    "Company", "Primary contact", "Email", "Phone", "Address", "Website", "Status", "Notes", "Added on",
+    "Client", "Type", "Primary contact", "Contact role", "Location", "Email", "Phone numbers", "Address", "Website",
+    "Status", "Project types", "Priority", "Account manager", "Source", "Value", "Next follow-up",
+    "Notes", "Lead notes", "From lead", "Added on",
     "Contracts", "Contract details", "Projects",
   ];
   const lines = rows.map((r) => [
-    r.companyName, r.primaryContact, r.email, r.phone, r.address, r.website, r.status, r.notes, r.addedOn,
+    r.companyName, r.type, r.primaryContact, r.contactRole, r.location, r.email, r.phone, r.address, r.website,
+    r.status, r.projects, r.priority, r.manager, r.source, r.value, r.followUp,
+    r.notes, r.leadNotes, r.fromLead, r.addedOn,
     r.contracts.length,
     r.contracts.map((k) => `${k.number} (${k.status}, ${k.start || "?"} to ${k.end || "?"}, ${k.value})`).join("; "),
     Array.from(new Set(r.contracts.map((k) => k.project).filter(Boolean))).join("; "),
@@ -144,14 +178,23 @@ export function exportClientsPdf(rows) {
     doc.text(`${i + 1}. ${r.companyName || "(no name)"}`, M, y);
     y += 7;
 
-    line("Primary contact", r.primaryContact);
+    line("Type", r.type);
+    line("Primary contact", r.contactRole ? `${r.primaryContact} (${r.contactRole})` : r.primaryContact);
+    line("Location", r.location);
     line("Email", r.email);
     line("Phone", r.phone);
     line("Address", r.address);
     line("Website", r.website);
     line("Status", r.status);
+    line("Project types", r.projects);
+    line("Priority", r.priority);
+    line("Account manager", r.manager);
+    line("Source", r.source);
+    line("Value", r.value);
+    line("Next follow-up", r.followUp);
     line("Added on", r.addedOn);
     line("Notes", r.notes);
+    line("Lead notes", r.leadNotes);
 
     r.contracts.forEach((k) => {
       y += 2;

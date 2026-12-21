@@ -1,46 +1,45 @@
 // src/pages/Clients.jsx
+// Clients — every client with the same details as Leads (Dec 2026):
+// company / person, contact + role, location, address, email, 1–3 numbers,
+// website, projects, priority, account manager, source, value, follow-up,
+// status and notes, plus the full lead history for converted clients.
+//
+// Click a row to open the client panel. Admin, manager and marketing add and
+// edit; developers view only and never see the rand value. Deleting is
+// admins only (matches the Firestore rules).
+//
 // Export CSV / Export PDF download every client with their contracts and
 // linked projects (read-only — nothing is changed or deleted).
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import AppLayout from "../components/AppLayout";
 import { useAuth } from "../context/AuthContext";
 import { roleOf, canEditClients, isAdminRole } from "../permissions";
-import {
-  createClient,
-  listClients,
-  updateClient,
-  deleteClient,
-} from "../services/clientService";
+import { createClient, listClients, updateClient, deleteClient, syncClientFromLead } from "../services/clientService";
+import { listUsers } from "../services/userService";
 import { buildClientExport, exportClientsCsv, exportClientsPdf } from "../utils/clientExport";
+import { ASSIGNABLE_ROLES } from "../content/leadsConfig";
+import { normalizeLocation } from "../utils/leads";
+import { teamDirectory } from "../utils/people";
+import ClientForm from "../components/clients/ClientForm";
+import { CLIENT_STATUS_OPTIONS } from "../content/clientsConfig";
+import ClientDetail from "../components/clients/ClientDetail";
+import { Assignee, ProjectChips, TypeBadge } from "../components/leads/LeadsShared";
 import "../components/Modal.css";
+import "./Leads.css";
 import "./Clients.css";
 
-const STATUS_OPTIONS = [
-  { value: "lead", label: "Lead" },
-  { value: "active", label: "Active" },
-  { value: "inactive", label: "Inactive" },
-];
-
-const EMPTY_FORM = {
-  companyName: "",
-  primaryContact: "",
-  email: "",
-  phone: "",
-  address: "",
-  website: "",
-  status: "lead",
-  notes: "",
-};
-
 function statusLabel(value) {
-  return STATUS_OPTIONS.find((s) => s.value === value)?.label || value;
+  return CLIENT_STATUS_OPTIONS.find((s) => s.value === value)?.label || value;
+}
+
+function firstPhone(c) {
+  if (c.phones && c.phones.length) return c.phones[0].number;
+  return c.phone || "";
 }
 
 function Clients() {
   const { user, profile } = useAuth();
-  // Admin, manager and marketing add/edit clients. Developers view only.
-  // Deleting is admins only (matches the Firestore rules).
   const role = roleOf(profile);
   const canEdit = canEditClients(role);
   const canDelete = isAdminRole(role);
@@ -50,18 +49,16 @@ function Clients() {
   const [exporting, setExporting] = useState("");
   const [exportError, setExportError] = useState("");
   const [error, setError] = useState("");
+  const [directory, setDirectory] = useState([]);
 
-  const [modalMode, setModalMode] = useState(null);
-  const [editingId, setEditingId] = useState(null);
-  const [form, setForm] = useState(EMPTY_FORM);
-  const [saving, setSaving] = useState(false);
-  const [formError, setFormError] = useState("");
+  const [formClient, setFormClient] = useState(null); // null = closed, "new" or a client
+  const [detailId, setDetailId] = useState(null);
 
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
 
+  // Reload after a save, sync or delete (the list stays on screen meanwhile).
   async function loadClients() {
-    setLoading(true);
     setError("");
     try {
       const data = await listClients();
@@ -69,73 +66,65 @@ function Clients() {
     } catch (err) {
       console.error(err);
       setError("Could not load clients.");
-    } finally {
-      setLoading(false);
     }
   }
 
+  // First load.
   useEffect(() => {
-    loadClients();
+    let cancelled = false;
+    listClients()
+      .then((data) => {
+        if (!cancelled) setClients(data);
+      })
+      .catch((err) => {
+        console.error(err);
+        if (!cancelled) setError("Could not load clients.");
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  function openCreate() {
-    setModalMode("create");
-    setEditingId(null);
-    setForm(EMPTY_FORM);
-    setFormError("");
-  }
+  useEffect(() => {
+    let cancelled = false;
+    listUsers()
+      .then((users) => {
+        if (!cancelled) setDirectory(teamDirectory(users));
+      })
+      .catch((err) => console.error("Team directory failed:", err));
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
-  function openEdit(c) {
-    setModalMode("edit");
-    setEditingId(c.id);
-    setForm({
-      companyName: c.companyName || "",
-      primaryContact: c.primaryContact || "",
-      email: c.email || "",
-      phone: c.phone || "",
-      address: c.address || "",
-      website: c.website || "",
-      status: c.status || "lead",
-      notes: c.notes || "",
+  const assignees = useMemo(
+    () => directory.filter((p) => ASSIGNABLE_ROLES.includes(p.role)).map((p) => ({ email: p.email, name: p.name })),
+    [directory]
+  );
+
+  const locations = useMemo(() => {
+    const map = new Map();
+    clients.forEach((c) => {
+      const loc = normalizeLocation(c.location || "");
+      if (loc && !map.has(loc.toLowerCase())) map.set(loc.toLowerCase(), loc);
     });
-    setFormError("");
+    return [...map.values()].sort((a, b) => a.localeCompare(b, "en-ZA"));
+  }, [clients]);
+
+  const detailClient = detailId ? clients.find((c) => c.id === detailId) || null : null;
+
+  async function handleSave(data) {
+    if (formClient === "new") await createClient(data, user?.uid);
+    else await updateClient(formClient.id, data);
+    await loadClients();
   }
 
-  function closeModal() {
-    if (saving) return;
-    setModalMode(null);
-    setEditingId(null);
-    setForm(EMPTY_FORM);
-    setFormError("");
-  }
-
-  function updateField(field, value) {
-    setForm((f) => ({ ...f, [field]: value }));
-  }
-
-  async function handleSave() {
-    setFormError("");
-    if (!form.companyName.trim()) {
-      setFormError("Company name is required.");
-      return;
-    }
-    setSaving(true);
-    try {
-      if (modalMode === "edit" && editingId) {
-        await updateClient(editingId, form);
-      } else {
-        await createClient(form, user?.uid);
-      }
-      setModalMode(null);
-      setEditingId(null);
-      setForm(EMPTY_FORM);
-      await loadClients();
-    } catch (err) {
-      console.error(err);
-      setFormError("Could not save client.");
-    } finally {
-      setSaving(false);
-    }
+  async function handleSync(client, lead) {
+    await syncClientFromLead(client, lead);
+    await loadClients();
   }
 
   function askDelete(c) {
@@ -151,6 +140,7 @@ function Clients() {
     try {
       await deleteClient(deleteTarget.id);
       setDeleteTarget(null);
+      setDetailId(null);
       await loadClients();
     } catch (err) {
       console.error(err);
@@ -164,7 +154,7 @@ function Clients() {
     setExporting(kind);
     setExportError("");
     try {
-      const rows = await buildClientExport();
+      const rows = await buildClientExport({ directory, includeValue: canEdit });
       if (kind === "csv") exportClientsCsv(rows);
       else exportClientsPdf(rows);
     } catch (err) {
@@ -175,19 +165,24 @@ function Clients() {
     }
   }
 
+  let csvLabel = "Export CSV";
+  if (exporting === "csv") csvLabel = "Exporting…";
+  let pdfLabel = "Export PDF";
+  if (exporting === "pdf") pdfLabel = "Exporting…";
+
   return (
     <AppLayout>
       <div className="clients-head">
         <div className="page-title">Clients</div>
         <div className="clients-head-actions">
           <button className="clients-export-btn" onClick={() => handleExport("csv")} disabled={!!exporting || clients.length === 0}>
-            {exporting === "csv" ? "Exporting…" : "Export CSV"}
+            {csvLabel}
           </button>
           <button className="clients-export-btn" onClick={() => handleExport("pdf")} disabled={!!exporting || clients.length === 0}>
-            {exporting === "pdf" ? "Exporting…" : "Export PDF"}
+            {pdfLabel}
           </button>
           {canEdit && (
-            <button className="clients-new-btn" onClick={openCreate}>
+            <button className="clients-new-btn" onClick={() => setFormClient("new")}>
               New Client
             </button>
           )}
@@ -199,212 +194,120 @@ function Clients() {
       {error && <div className="clients-status clients-error">{error}</div>}
 
       {!loading && !error && clients.length === 0 && (
-        <div className="clients-empty">
-          No clients yet. Add your first client to get started.
-        </div>
+        <div className="clients-empty">No clients yet. Add your first client to get started.</div>
       )}
 
       {!loading && !error && clients.length > 0 && (
         <div className="clients-table">
           <div className="clients-row clients-row-header">
-            <div className="clients-cell clients-cell-name">Company</div>
-            <div className="clients-cell clients-cell-contact">Contact</div>
-            <div className="clients-cell clients-cell-email">Email</div>
+            <div className="clients-cell clients-cell-name">Client</div>
+            <div className="clients-cell clients-cell-location">Location</div>
+            <div className="clients-cell clients-cell-phone">Contact</div>
+            <div className="clients-cell clients-cell-projects">Projects</div>
+            <div className="clients-cell clients-cell-manager">Manager</div>
             <div className="clients-cell clients-cell-status">Status</div>
             <div className="clients-cell clients-cell-actions">Actions</div>
           </div>
 
           {clients.map((c) => (
-            <div className="clients-row" key={c.id}>
+            <div
+              className="clients-row clients-row-click"
+              key={c.id}
+              role="button"
+              tabIndex={0}
+              onClick={() => setDetailId(c.id)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") setDetailId(c.id);
+              }}
+            >
               <div className="clients-cell clients-cell-name">
-                {c.companyName}
+                <div className="leads-name-line">
+                  <span className="leads-name">{c.companyName}</span>
+                  <TypeBadge type={c.type || "company"} />
+                </div>
+                {c.primaryContact && c.type !== "person" && (
+                  <div className="leads-sub">
+                    <span>
+                      {c.primaryContact}
+                      {c.contactRole ? " · " + c.contactRole : ""}
+                    </span>
+                  </div>
+                )}
               </div>
-              <div className="clients-cell clients-cell-contact">
-                {c.primaryContact || "—"}
+              <div className="clients-cell clients-cell-location">{c.location || "—"}</div>
+              <div className="clients-cell clients-cell-phone">
+                <div className="clients-contact-line">{c.email || "—"}</div>
+                {firstPhone(c) && <div className="clients-contact-line leads-dim">{firstPhone(c)}</div>}
               </div>
-              <div className="clients-cell clients-cell-email">
-                {c.email || "—"}
+              <div className="clients-cell clients-cell-projects">
+                <ProjectChips projects={c.projects} />
+              </div>
+              <div className="clients-cell clients-cell-manager">
+                <Assignee email={c.assignedTo} directory={directory} />
               </div>
               <div className="clients-cell clients-cell-status">
-                <span className={"clients-badge status-" + c.status}>
-                  {statusLabel(c.status)}
-                </span>
+                <span className={"clients-badge status-" + c.status}>{statusLabel(c.status)}</span>
               </div>
-              <div className="clients-cell clients-cell-actions">
+              <div className="clients-cell clients-cell-actions" onClick={(e) => e.stopPropagation()}>
                 {canEdit && (
-                  <button
-                    className="clients-action-btn"
-                    onClick={() => openEdit(c)}
-                  >
+                  <button className="clients-action-btn" onClick={() => setFormClient(c)}>
                     Edit
                   </button>
                 )}
                 {canDelete && (
-                  <button
-                    className="clients-action-btn clients-action-danger"
-                    onClick={() => askDelete(c)}
-                  >
+                  <button className="clients-action-btn clients-action-danger" onClick={() => askDelete(c)}>
                     Delete
                   </button>
                 )}
-                {!canEdit && !canDelete && <span style={{ fontFamily: "var(--cf-font-mono)", fontSize: "10px", textTransform: "uppercase", letterSpacing: "1px", color: "var(--cf-text-dim)" }}>View only</span>}
+                {!canEdit && !canDelete && <span className="clients-view-only">View only</span>}
               </div>
             </div>
           ))}
         </div>
       )}
 
-      {modalMode && (
-        <div className="modal-overlay" onClick={closeModal}>
-          <div className="modal-panel" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-title">
-              {modalMode === "edit" ? "Edit Client" : "New Client"}
-            </div>
-
-            {formError && <div className="form-error">{formError}</div>}
-
-            <div className="form-field">
-              <label className="form-label">Company Name</label>
-              <input
-                className="form-input"
-                value={form.companyName}
-                onChange={(e) => updateField("companyName", e.target.value)}
-                disabled={saving}
-                autoFocus
-              />
-            </div>
-
-            <div className="form-row">
-              <div className="form-field">
-                <label className="form-label">Primary Contact</label>
-                <input
-                  className="form-input"
-                  value={form.primaryContact}
-                  onChange={(e) =>
-                    updateField("primaryContact", e.target.value)
-                  }
-                  disabled={saving}
-                />
-              </div>
-              <div className="form-field">
-                <label className="form-label">Status</label>
-                <select
-                  className="form-input"
-                  value={form.status}
-                  onChange={(e) => updateField("status", e.target.value)}
-                  disabled={saving}
-                >
-                  {STATUS_OPTIONS.map((s) => (
-                    <option key={s.value} value={s.value}>
-                      {s.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            <div className="form-row">
-              <div className="form-field">
-                <label className="form-label">Email</label>
-                <input
-                  className="form-input"
-                  type="email"
-                  value={form.email}
-                  onChange={(e) => updateField("email", e.target.value)}
-                  disabled={saving}
-                />
-              </div>
-              <div className="form-field">
-                <label className="form-label">Phone</label>
-                <input
-                  className="form-input"
-                  value={form.phone}
-                  onChange={(e) => updateField("phone", e.target.value)}
-                  disabled={saving}
-                />
-              </div>
-            </div>
-
-            <div className="form-field">
-              <label className="form-label">Website</label>
-              <input
-                className="form-input"
-                value={form.website}
-                onChange={(e) => updateField("website", e.target.value)}
-                disabled={saving}
-              />
-            </div>
-
-            <div className="form-field">
-              <label className="form-label">Address</label>
-              <input
-                className="form-input"
-                value={form.address}
-                onChange={(e) => updateField("address", e.target.value)}
-                disabled={saving}
-              />
-            </div>
-
-            <div className="form-field">
-              <label className="form-label">Notes</label>
-              <textarea
-                className="form-input form-textarea"
-                value={form.notes}
-                onChange={(e) => updateField("notes", e.target.value)}
-                disabled={saving}
-                rows={3}
-              />
-            </div>
-
-            <div className="modal-actions">
-              <button
-                className="modal-btn-secondary"
-                onClick={closeModal}
-                disabled={saving}
-              >
-                Cancel
-              </button>
-              <button
-                className="modal-btn-primary"
-                onClick={handleSave}
-                disabled={saving}
-              >
-                {saving
-                  ? "Saving…"
-                  : modalMode === "edit"
-                  ? "Save Changes"
-                  : "Create Client"}
-              </button>
-            </div>
-          </div>
-        </div>
+      {/* ---- Client panel ---- */}
+      {detailClient && (
+        <ClientDetail
+          client={detailClient}
+          directory={directory}
+          canEdit={canEdit}
+          canDelete={canDelete}
+          canSeeLeads={canEdit}
+          showValue={canEdit}
+          onClose={() => setDetailId(null)}
+          onEdit={(c) => setFormClient(c)}
+          onDelete={askDelete}
+          onSync={handleSync}
+        />
       )}
 
+      {/* ---- Add / edit ---- */}
+      {formClient && (
+        <ClientForm
+          client={formClient === "new" ? null : formClient}
+          assignees={assignees}
+          locations={locations}
+          showValue={canEdit}
+          onSave={handleSave}
+          onClose={() => setFormClient(null)}
+        />
+      )}
+
+      {/* ---- Confirm delete ---- */}
       {deleteTarget && (
         <div className="modal-overlay" onClick={cancelDelete}>
-          <div
-            className="modal-panel modal-panel-sm"
-            onClick={(e) => e.stopPropagation()}
-          >
+          <div className="modal-panel modal-panel-sm" onClick={(e) => e.stopPropagation()}>
             <div className="modal-title">Delete Client</div>
             <p className="modal-text">
-              Are you sure you want to delete{" "}
-              <span className="modal-emphasis">{deleteTarget.name}</span>? This
-              action cannot be undone.
+              Are you sure you want to delete <span className="modal-emphasis">{deleteTarget.name}</span>? This action cannot be
+              undone.
             </p>
             <div className="modal-actions">
-              <button
-                className="modal-btn-secondary"
-                onClick={cancelDelete}
-                disabled={deleting}
-              >
+              <button className="modal-btn-secondary" onClick={cancelDelete} disabled={deleting}>
                 Cancel
               </button>
-              <button
-                className="modal-btn-danger"
-                onClick={confirmDelete}
-                disabled={deleting}
-              >
+              <button className="modal-btn-danger" onClick={confirmDelete} disabled={deleting}>
                 {deleting ? "Deleting…" : "Delete"}
               </button>
             </div>

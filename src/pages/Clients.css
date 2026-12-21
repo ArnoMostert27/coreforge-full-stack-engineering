@@ -1,4 +1,6 @@
-/* src/pages/Clients.css */
+/* src/pages/Clients.css
+   Dec 2026: wider table (location, contact, projects, manager) + client
+   panel extras. The panel itself reuses the Leads drawer styles (Leads.css). */
 
 .clients-head {
   display: flex;
@@ -84,34 +86,66 @@
 }
 
 .clients-cell-name {
-  flex: 0 0 200px;
+  flex: 1 1 220px;
+  min-width: 0;
   font-weight: 500;
 }
 
-.clients-cell-contact {
-  flex: 0 0 160px;
+.clients-cell-location {
+  flex: 0 0 130px;
   color: var(--cf-text-muted);
 }
 
-.clients-cell-email {
-  flex: 1;
-  color: var(--cf-text-muted);
+.clients-cell-phone {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.clients-contact-line {
   font-family: var(--cf-font-mono);
   font-size: 12px;
+  color: var(--cf-text-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
+.clients-cell-projects {
+  flex: 1 1 170px;
+  min-width: 0;
+}
+
+.clients-cell-manager {
+  flex: 0 0 130px;
+  min-width: 0;
+}
+
 .clients-cell-status {
-  flex: 0 0 110px;
+  flex: 0 0 100px;
 }
 
 .clients-cell-actions {
-  flex: 0 0 150px;
+  flex: 0 0 160px;
   display: flex;
   gap: var(--cf-space-2);
   justify-content: flex-end;
+}
+
+.clients-row-click {
+  cursor: pointer;
+}
+
+.clients-row-click:focus-visible {
+  outline: 2px solid var(--cf-accent);
+  outline-offset: -2px;
+}
+
+.clients-view-only {
+  font-family: var(--cf-font-mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--cf-text-dim);
 }
 
 .clients-badge {
@@ -196,3 +230,46 @@
   cursor: default;
 }
 
+
+
+/* Client panel extras */
+.clients-notes {
+  font-size: 13px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  background: var(--cf-inset);
+  border: 1px solid var(--cf-border);
+  border-radius: var(--cf-radius-sm);
+  padding: 8px 10px;
+}
+
+.clients-sync {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--cf-text-muted);
+  padding: 12px;
+  margin-bottom: var(--cf-space-3);
+  border-radius: var(--cf-radius-sm);
+  border: 1px solid color-mix(in srgb, var(--cf-ok) 45%, transparent);
+  background: color-mix(in srgb, var(--cf-ok) 8%, transparent);
+}
+
+.clients-sync .leads-convert-btn {
+  margin-top: 0;
+}
+
+@media (max-width: 1100px) {
+  .clients-cell-location,
+  .clients-cell-manager {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .clients-cell-projects,
+  .clients-cell-phone {
+    display: none;
+  }
+}

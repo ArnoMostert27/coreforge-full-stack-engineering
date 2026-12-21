@@ -41,7 +41,7 @@ import { formatDate, normalizeLocation } from "../utils/leads";
 import { emailKey } from "../utils/people";
 import { auditLog } from "./auditService";
 import { notify } from "./activityService";
-import { createClient } from "./clientService";
+import { createClient, clientFieldsFromLead } from "./clientService";
 
 const leadsRef = collection(db, LEADS_COLLECTION);
 
@@ -258,31 +258,22 @@ export async function logContact(lead, channel, text, actor, markContacted = fal
 
 // ---------------- Convert to client ----------------
 
-// Creates a record in Clients (status Active) and links it to the lead.
-// The lead is marked Won if it isn't already.
+// Creates a record in Clients (status Active) with EVERY lead detail —
+// type, contact + role, location, email, all numbers, website, projects,
+// priority, account manager, source, value, follow-up — plus a copy of the
+// lead's activity history, and links the two. The lead is marked Won if it
+// isn't already.
 export async function convertToClient(lead, actor) {
   if (lead.clientId) return lead.clientId;
 
-  const phones = (lead.phones || []).map((p) => `${p.number} (${p.label})`).join(" / ");
-  const notes = [
-    "Converted from Leads.",
-    lead.projects && lead.projects.length ? `Projects: ${lead.projects.join(", ")}.` : "",
-    lead.source ? `Source: ${lead.source}.` : "",
-    lead.contactRole ? `Contact role: ${lead.contactRole}.` : "",
-  ]
-    .filter(Boolean)
-    .join(" ");
-
   const clientId = await createClient(
     {
-      companyName: lead.name || "",
-      primaryContact: lead.type === "person" ? lead.name || "" : lead.contactPerson || "",
-      email: lead.email || "",
-      phone: phones,
-      address: lead.location || "",
-      website: lead.website || "",
+      ...clientFieldsFromLead(lead),
       status: "active",
-      notes,
+      address: "",
+      notes: "",
+      leadId: lead.id,
+      leadHistory: lead.activity || [],
     },
     actor?.uid
   );
