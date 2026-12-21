@@ -2,10 +2,13 @@
 // One live notification hub for the whole app. It stays mounted while you
 // move between pages, so nothing is missed. It drives:
 //   • the bell badge (activity: tasks, kanban, comms, meetings, calendar, ideas…)
-//   • the Chat badge + per-channel unread counts (every chat message, WhatsApp-style)
+//   • the Chat badge + per-chat unread counts (direct messages and groups)
 //   • pop-up toasts for anything new, with a short description
 //   • a short chime (can be muted) and the browser tab title, e.g. "(3) CoreForge"
 //   • optional desktop alerts when the CoreForge tab is in the background
+//
+// Dec 2026: chat is direct messages + admin-run groups (services/chatService).
+// "Read" is stored on each chat (readAt), so badges match across devices.
 
 import { createContext, useContext, useEffect, useRef, useState, useCallback } from "react";
 import { useAuth } from "./AuthContext";
@@ -14,12 +17,12 @@ import {
   markActivityRead,
   markAllActivityRead,
 } from "../services/activityService";
-import { subscribeChannels, subscribeMessages, loadSeen } from "../services/chatService";
+import { subscribeMyChats, subscribeMessages, lastReadMillis } from "../services/chatService";
 import { emailKey } from "../utils/people";
 
 const NotificationContext = createContext(null);
 
-const CHAT_WINDOW = 30; // latest messages per channel used for unread counts
+const CHAT_WINDOW = 30; // latest messages per chat used for unread counts
 const TOAST_MS = 9000;
 const MAX_TOASTS = 4;
 const BASE_TITLE = "CoreForge";
@@ -70,13 +73,12 @@ function desktopSupported() {
   return typeof window !== "undefined" && "Notification" in window;
 }
 
-// Is the person currently looking at this chat channel?
-function viewingChannel(channelId) {
+// Is the person currently looking at this chat?
+function viewingChat(chatId) {
   if (document.hidden) return false;
   const { pathname, search } = window.location;
   if (pathname !== "/chat") return false;
-  const open = new URLSearchParams(search).get("c");
-  return open === channelId || (!open && channelId === "__default__");
+  return new URLSearchParams(search).get("c") === chatId;
 }
 
 export function NotificationProvider({ children }) {
@@ -86,23 +88,22 @@ export function NotificationProvider({ children }) {
   const [activity, setActivity] = useState([]);
   const [activityError, setActivityError] = useState("");
   const [activityLoaded, setActivityLoaded] = useState(false);
-  const [channels, setChannels] = useState([]);
-  const [chatFeeds, setChatFeeds] = useState({}); // channelId -> latest messages
-  const [seen, setSeen] = useState({});
+  const [chats, setChats] = useState([]);
+  const [chatFeeds, setChatFeeds] = useState({}); // chatId -> latest messages
   const [toasts, setToasts] = useState([]);
   const [soundOn, setSoundOnState] = useState(() => readPref("cf-notify-sound", true));
   const [desktopPerm, setDesktopPerm] = useState(() => (desktopSupported() ? Notification.permission : "unsupported"));
 
   const knownActivity = useRef(null); // Set of ids seen so far (null until baseline)
-  const knownMessages = useRef({}); // channelId -> Set of message ids (baseline per channel)
+  const knownMessages = useRef({}); // chatId -> Set of message ids (baseline per chat)
   const soundRef = useRef(soundOn);
-  const channelsRef = useRef([]);
+  const chatsRef = useRef([]);
   useEffect(() => {
     soundRef.current = soundOn;
   }, [soundOn]);
   useEffect(() => {
-    channelsRef.current = channels;
-  }, [channels]);
+    chatsRef.current = chats;
+  }, [chats]);
 
   // ---- toasts ----
   const dismissToast = useCallback((id) => {
@@ -173,56 +174,43 @@ export function NotificationProvider({ children }) {
     return unsub;
   }, [me, pushAlert]);
 
-  // ---- chat: channels ----
+  // ---- chat: my chats ----
   useEffect(() => {
     if (!me) return undefined;
     knownMessages.current = {};
-    const refresh = () => setSeen(loadSeen(me));
-    refresh();
-    window.addEventListener("cf-chat-seen", refresh);
-    window.addEventListener("storage", refresh);
-    const unsub = subscribeChannels(setChannels, () => setChannels([]));
-    return () => {
-      unsub();
-      window.removeEventListener("cf-chat-seen", refresh);
-      window.removeEventListener("storage", refresh);
-    };
+    return subscribeMyChats(me, setChats, () => setChats([]));
   }, [me]);
 
-  // ---- chat: latest messages per channel ----
-  const channelKey = channels.map((c) => c.id).join(",");
+  // ---- chat: latest messages per chat ----
+  const chatKey = chats.map((c) => c.id).join(",");
   useEffect(() => {
-    if (!me || !channelKey) return undefined;
-    const ids = channelKey.split(",");
-    const generalId = channelsRef.current.find((c) => c.name === "general")?.id || ids[0];
-    const unsubs = ids.map((channelId) =>
+    if (!me || !chatKey) return undefined;
+    const ids = chatKey.split(",");
+    const unsubs = ids.map((chatId) =>
       subscribeMessages(
-        channelId,
+        chatId,
         (list) => {
           const recent = list.slice(-CHAT_WINDOW);
-          setChatFeeds((prev) => ({ ...prev, [channelId]: recent }));
+          setChatFeeds((prev) => ({ ...prev, [chatId]: recent }));
 
-          const known = knownMessages.current[channelId];
+          const known = knownMessages.current[chatId];
           if (!known) {
-            knownMessages.current[channelId] = new Set(recent.map((m) => m.id));
+            knownMessages.current[chatId] = new Set(recent.map((m) => m.id));
             return;
           }
           recent.forEach((m) => {
             if (known.has(m.id)) return;
             known.add(m.id);
-            if (m.authorEmail === me) return;
-            const isOpen = viewingChannel(channelId) || (channelId === generalId && viewingChannel("__default__"));
-            if (isOpen) return;
-            const channel = channelsRef.current.find((c) => c.id === channelId);
-            const mentioned = m.mentionsAll || (m.mentions || []).includes(me);
+            if (m.authorEmail === me || viewingChat(chatId)) return;
+            const chat = chatsRef.current.find((c) => c.id === chatId);
+            const isGroup = chat?.type === "group";
             pushAlert({
               id: "m-" + m.id,
               kind: "chat",
               who: m.authorName,
-              title: (mentioned ? "@ " : "") + m.authorName + " in #" + (channel?.name || "chat"),
+              title: isGroup ? m.authorName + " in " + (chat?.name || "a group") : m.authorName,
               body: m.text,
-              link: "/chat?c=" + channelId,
-              mention: mentioned,
+              link: "/chat?c=" + chatId,
             });
           });
         },
@@ -231,15 +219,16 @@ export function NotificationProvider({ children }) {
       )
     );
     return () => unsubs.forEach((u) => u());
-  }, [me, channelKey, pushAlert]);
+  }, [me, chatKey, pushAlert]);
 
   // ---- counts ----
   const unreadActivity = activity.filter((n) => !n.read).length;
 
   const chatUnreadByChannel = {};
-  Object.entries(chatFeeds).forEach(([channelId, list]) => {
-    const since = seen[channelId] || 0;
-    chatUnreadByChannel[channelId] = list.filter(
+  chats.forEach((chat) => {
+    const since = lastReadMillis(chat, me);
+    const list = chatFeeds[chat.id] || [];
+    chatUnreadByChannel[chat.id] = list.filter(
       (m) => m.authorEmail !== me && !m.pending && m.date && m.date.getTime() > since
     ).length;
   });
@@ -275,6 +264,7 @@ export function NotificationProvider({ children }) {
     activityError,
     activityLoaded,
     unreadActivity,
+    chats,
     chatUnread,
     chatUnreadByChannel,
     total,

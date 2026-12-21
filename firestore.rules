@@ -236,6 +236,44 @@ service cloud.firestore {
       }
     }
 
+    // ================= Chat (Dec 2026): direct messages + groups =================
+    // Only members can read a chat and its messages. Admins can't read
+    // direct messages. Admins create and manage groups and can see every
+    // group's details, but read its messages only if they're a member.
+    function chatMembers(chatId) {
+      return get(/databases/$(database)/documents/chats/$(chatId)).data.members;
+    }
+    match /chats/{chatId} {
+      allow read: if isSignedIn() && (
+        resource == null
+        || myEmail() in resource.data.members
+        || (isAdmin() && resource.data.type == 'group'));
+      // Direct chat: exactly two people, one of them you. Groups: admins only.
+      allow create: if isSignedIn() && (
+        (request.resource.data.type == 'direct'
+          && request.resource.data.members.size() == 2
+          && myEmail() in request.resource.data.members)
+        || (request.resource.data.type == 'group' && isAdmin()));
+      // Members update the last-message preview and their own read marker;
+      // admins manage groups (name, members, archive).
+      allow update: if (isSignedIn()
+          && myEmail() in resource.data.members
+          && changed().hasOnly(['lastMessageAt', 'lastMessageText', 'lastMessageAuthorEmail', 'lastMessageAuthorName', 'readAt']))
+        || (isAdmin() && resource.data.type == 'group');
+      allow delete: if false;
+
+      match /messages/{messageId} {
+        allow read: if isSignedIn() && myEmail() in chatMembers(chatId);
+        allow create: if isSignedIn()
+          && myEmail() in chatMembers(chatId)
+          && request.resource.data.authorEmail == myEmail()
+          && request.resource.data.text is string
+          && request.resource.data.text.size() <= 4000;
+        allow update: if false;
+        allow delete: if isSignedIn() && resource.data.authorEmail == myEmail();
+      }
+    }
+
     match /ideas/{ideaId} {
       allow read, create: if isSignedIn();
       allow update: if false;

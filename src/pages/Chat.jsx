@@ -1,509 +1,668 @@
 // src/pages/Chat.jsx
-// In-house team chat: channels only (no personal chats), live updates,
-// @mentions with autocomplete. Mentions raise a notification + email;
-// @everyone raises an in-app notification for the whole team.
+// Chat (Dec 2026 redesign) — Teams-style messaging inside CoreForge.
+//
+//   • Direct messages: anyone starts a 1-to-1 chat with any active team member.
+//     Private to the two people (admins can't read them — Firestore rules).
+//   • Group chats: admins create them, pick the members, rename and archive.
+//     Only members read the messages.
+//   • Unread badges, pop-up toasts, a chime and desktop notifications come from
+//     the NotificationContext hub, which also provides the chat list.
+//
+// The old team channels are no longer shown; their messages stay in Firestore.
 
-import { useState, useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Hash, Plus, Archive, Send } from "lucide-react";
+import { MessageSquarePlus, Users, UserPlus, Search, Send, Trash2, Settings2, Bell, X, ArrowLeft, Lock } from "lucide-react";
 import AppLayout from "../components/AppLayout";
-import { useActor } from "../hooks/useActor";
+import { useAuth } from "../context/AuthContext";
 import { useNotifications } from "../context/NotificationContext";
+import { useActor } from "../hooks/useActor";
+import { useEscape } from "../hooks/useEscape";
+import { roleOf, isAdminRole } from "../permissions";
 import { listUsers } from "../services/userService";
-import { notify } from "../services/activityService";
 import {
-  subscribeChannels,
-  subscribeMessages,
-  createChannel,
-  seedDefaultChannels,
-  archiveChannel,
-  sendMessage,
+  MAX_MESSAGE_LENGTH,
+  archiveGroup,
+  createGroup,
   deleteMessage,
-  parseMentions,
-  splitMentions,
-  slugChannel,
-  loadSeen,
-  markSeen,
+  getOrCreateDirectChat,
+  lastReadMillis,
+  markChatRead,
+  sendMessage,
+  subscribeAllGroups,
+  subscribeMessages,
+  updateGroup,
 } from "../services/chatService";
-import { teamDirectory, initials } from "../utils/people";
+import { emailKey, initials, nameForEmail, teamDirectory } from "../utils/people";
 import "../components/Modal.css";
 import "./Chat.css";
 
-const GROUP_WINDOW_MS = 5 * 60 * 1000;
+// ---------------- helpers ----------------
+
+function chatTitle(chat, me, directory) {
+  if (!chat) return "";
+  if (chat.type === "group") return chat.name || "Group";
+  const other = (chat.members || []).find((e) => e !== me) || me;
+  return nameForEmail(directory, other);
+}
+
+function otherMember(chat, me) {
+  return (chat?.members || []).find((e) => e !== me) || "";
+}
+
+function sameDay(a, b) {
+  return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+}
+
+function listTime(ms) {
+  if (!ms) return "";
+  const d = new Date(ms);
+  const now = new Date();
+  if (sameDay(d, now)) return d.toLocaleTimeString("en-ZA", { hour: "2-digit", minute: "2-digit" });
+  const diff = (now - d) / 86400000;
+  if (diff < 6) return d.toLocaleDateString("en-ZA", { weekday: "short" });
+  return d.toLocaleDateString("en-ZA", { day: "numeric", month: "short" });
+}
 
 function dayLabel(d) {
-  const today = new Date();
-  const yesterday = new Date();
-  yesterday.setDate(today.getDate() - 1);
-  if (d.toDateString() === today.toDateString()) return "Today";
-  if (d.toDateString() === yesterday.toDateString()) return "Yesterday";
-  return d.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  const now = new Date();
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+  if (sameDay(d, now)) return "Today";
+  if (sameDay(d, yesterday)) return "Yesterday";
+  return d.toLocaleDateString("en-ZA", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 }
 
-function timeLabel(d) {
-  return d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+function timeOf(d) {
+  return d.toLocaleTimeString("en-ZA", { hour: "2-digit", minute: "2-digit" });
 }
 
-function Chat() {
-  const actor = useActor();
-  const hub = useNotifications();
-  const isAdmin = actor.role === "admin";
-  const [searchParams, setSearchParams] = useSearchParams();
+// Turn bare https:// links into clickable links.
+function Linkified({ text }) {
+  const parts = String(text || "").split(/(https?:\/\/[^\s]+)/g);
+  return parts.map((p, i) => {
+    if (/^https?:\/\//.test(p)) {
+      return (
+        <a key={i} href={p} target="_blank" rel="noopener noreferrer">
+          {p}
+        </a>
+      );
+    }
+    return <span key={i}>{p}</span>;
+  });
+}
 
-  const [channels, setChannels] = useState([]);
-  const [channelsLoaded, setChannelsLoaded] = useState(false);
-  const [feed, setFeed] = useState({ channelId: null, list: [] });
-  const [directory, setDirectory] = useState([]);
+function Avatar({ chat, me, directory }) {
+  if (chat?.type === "group") {
+    return (
+      <span className="ch-avatar ch-avatar-group">
+        <Users size={15} />
+      </span>
+    );
+  }
+  return <span className="ch-avatar">{initials(chatTitle(chat, me, directory))}</span>;
+}
+
+// ---------------- New direct chat ----------------
+
+function NewChatModal({ directory, me, onPick, onClose }) {
+  useEscape(onClose);
+  const [q, setQ] = useState("");
+  const people = directory.filter((p) => p.email !== me && p.name.toLowerCase().includes(q.trim().toLowerCase()));
+  return (
+    <div className="modal-overlay" onClick={onClose}>
+      <div className="modal-panel modal-panel-sm" onClick={(e) => e.stopPropagation()}>
+        <div className="modal-title">New chat</div>
+        <input className="form-input" placeholder="Search people…" value={q} onChange={(e) => setQ(e.target.value)} autoFocus />
+        <div className="ch-people">
+          {people.length === 0 && <div className="ch-dim">No one found.</div>}
+          {people.map((p) => (
+            <button key={p.email} type="button" className="ch-person" onClick={() => onPick(p.email)}>
+              <span className="ch-avatar">{initials(p.name)}</span>
+              <span className="ch-person-text">
+                <span className="ch-person-name">{p.name}</span>
+                <span className="ch-dim">{p.role || "team member"}</span>
+              </span>
+            </button>
+          ))}
+        </div>
+        <div className="modal-actions">
+          <button className="modal-btn-secondary" onClick={onClose}>
+            Cancel
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ---------------- Group create / manage (admins) ----------------
+
+function GroupModal({ group, directory, me, onSaved, onArchived, onClose }) {
+  const isEdit = Boolean(group.id);
+  const [name, setName] = useState(group.name || "");
+  const [description, setDescription] = useState(group.description || "");
+  const [members, setMembers] = useState(() => new Set(group.members || [me]));
+  const [busy, setBusy] = useState(false);
+  const [confirmArchive, setConfirmArchive] = useState(false);
   const [error, setError] = useState("");
-  const [seen, setSeen] = useState(() => loadSeen(actor.email));
 
-  const [text, setText] = useState("");
-  const [sending, setSending] = useState(false);
-  const [suggest, setSuggest] = useState({ open: false, query: "", index: 0 });
+  useEscape(() => {
+    if (!busy) onClose();
+  });
 
-  const [showNew, setShowNew] = useState(false);
-  const [newForm, setNewForm] = useState({ name: "", description: "" });
-  const [newError, setNewError] = useState("");
-  const [creating, setCreating] = useState(false);
-  const [seeding, setSeeding] = useState(false);
-  const [archiveTarget, setArchiveTarget] = useState(null);
+  // Keep departed members visible so they can be removed.
+  const people = useMemo(() => {
+    const list = [...directory];
+    (group.members || []).forEach((e) => {
+      if (!list.some((p) => p.email === e)) list.push({ email: e, name: nameForEmail(directory, e) + " (left)", role: "" });
+    });
+    return list;
+  }, [directory, group.members]);
 
-  const inputRef = useRef(null);
-  const endRef = useRef(null);
-
-  // ---- data ----
-  useEffect(() => {
-    listUsers()
-      .then((u) => setDirectory(teamDirectory(u)))
-      .catch((err) => console.error(err));
-  }, []);
-
-  useEffect(() => {
-    const unsub = subscribeChannels(
-      (list) => {
-        setChannels(list);
-        setChannelsLoaded(true);
-      },
-      () => setError("Could not load channels. Check the Firestore rules for chatChannels.")
-    );
-    return unsub;
-  }, []);
-
-  const paramId = searchParams.get("c");
-  const activeId = useMemo(() => {
-    if (paramId && channels.some((c) => c.id === paramId)) return paramId;
-    const general = channels.find((c) => c.name === "general");
-    return general ? general.id : channels[0]?.id || null;
-  }, [paramId, channels]);
-  const active = channels.find((c) => c.id === activeId) || null;
-
-  useEffect(() => {
-    if (!activeId) return undefined;
-    const unsub = subscribeMessages(
-      activeId,
-      (list) => setFeed({ channelId: activeId, list }),
-      () => setError("Could not load messages.")
-    );
-    return unsub;
-  }, [activeId]);
-  const messages = feed.channelId === activeId ? feed.list : [];
-
-  // Keep the open channel marked as seen (browser storage) as messages arrive.
-  const activeLast = active?.lastMillis || 0;
-  useEffect(() => {
-    if (activeId && activeLast) markSeen(actor.email, activeId, activeLast);
-  }, [activeId, activeLast, actor.email]);
-
-  useEffect(() => {
-    if (endRef.current) endRef.current.scrollIntoView({ block: "end" });
-  }, [messages.length, activeId]);
-
-  function openChannel(id) {
-    if (activeId) markSeen(actor.email, activeId, activeLast);
-    setSeen(markSeen(actor.email, id, channels.find((c) => c.id === id)?.lastMillis || 0));
-    setSearchParams({ c: id }, { replace: true });
-    setText("");
-    setSuggest({ open: false, query: "", index: 0 });
-    setTimeout(() => inputRef.current && inputRef.current.focus(), 0);
+  function toggle(email) {
+    setMembers((prev) => {
+      const next = new Set(prev);
+      if (next.has(email)) next.delete(email);
+      else next.add(email);
+      return next;
+    });
   }
 
-  function unreadCount(c) {
-    if (c.id === activeId) return 0;
-    return hub?.chatUnreadByChannel?.[c.id] || 0;
-  }
-
-  function isUnread(c) {
-    if (c.id === activeId) return false;
-    if (unreadCount(c) > 0) return true;
-    if (!c.lastMillis) return false;
-    if (c.lastMessageAuthorEmail === actor.email) return false;
-    return c.lastMillis > (seen[c.id] || 0);
-  }
-
-  // ---- mentions autocomplete ----
-  const suggestions = useMemo(() => {
-    if (!suggest.open) return [];
-    const q = suggest.query.toLowerCase();
-    const people = directory
-      .filter((p) => p.email !== actor.email)
-      .filter((p) => p.name.toLowerCase().startsWith(q) || p.name.toLowerCase().split(" ").some((w) => w.startsWith(q)))
-      .slice(0, 6)
-      .map((p) => ({ key: p.email, name: p.name, hint: p.email }));
-    const everyone = "everyone".startsWith(q) ? [{ key: "everyone", name: "everyone", hint: "Notify the whole team" }] : [];
-    return [...everyone, ...people];
-  }, [suggest, directory, actor.email]);
-
-  function detectMention(value, caret) {
-    const before = value.slice(0, caret);
-    const m = before.match(/(?:^|\s)@([^@\n]{0,30})$/);
-    if (m && !/\s{2}/.test(m[1]) && m[1].split(" ").length <= 3) {
-      setSuggest({ open: true, query: m[1], index: 0 });
-    } else if (suggest.open) {
-      setSuggest({ open: false, query: "", index: 0 });
-    }
-  }
-
-  function onChangeText(e) {
-    setText(e.target.value);
-    detectMention(e.target.value, e.target.selectionStart);
-  }
-
-  function pickSuggestion(item) {
-    const el = inputRef.current;
-    const caret = el ? el.selectionStart : text.length;
-    const start = caret - suggest.query.length - 1;
-    const next = text.slice(0, start) + "@" + item.name + " " + text.slice(caret);
-    setText(next);
-    setSuggest({ open: false, query: "", index: 0 });
-    setTimeout(() => {
-      if (!el) return;
-      const pos = start + item.name.length + 2;
-      el.focus();
-      el.setSelectionRange(pos, pos);
-    }, 0);
-  }
-
-  function onKeyDown(e) {
-    if (suggest.open && suggestions.length > 0) {
-      if (e.key === "ArrowDown") {
-        e.preventDefault();
-        setSuggest((s) => ({ ...s, index: (s.index + 1) % suggestions.length }));
-        return;
-      }
-      if (e.key === "ArrowUp") {
-        e.preventDefault();
-        setSuggest((s) => ({ ...s, index: (s.index - 1 + suggestions.length) % suggestions.length }));
-        return;
-      }
-      if (e.key === "Enter" || e.key === "Tab") {
-        e.preventDefault();
-        pickSuggestion(suggestions[suggest.index] || suggestions[0]);
-        return;
-      }
-      if (e.key === "Escape") {
-        setSuggest({ open: false, query: "", index: 0 });
-        return;
-      }
-    }
-    if (e.key === "Enter" && !e.shiftKey) {
-      e.preventDefault();
-      handleSend();
-    }
-  }
-
-  // ---- actions ----
-  async function handleSend() {
-    const body = text.trim();
-    if (!body || !active || sending) return;
-    setSending(true);
+  async function save() {
     setError("");
-    const { mentions, mentionsAll } = parseMentions(body, directory);
+    setBusy(true);
     try {
-      await sendMessage(active.id, { text: body, mentions, mentionsAll }, actor);
-      setText("");
-      const link = "/chat?c=" + active.id;
-      if (mentionsAll) {
-        notify({ type: "chat", title: "@everyone in #" + active.name, description: body, link, actor });
-      }
-      const direct = mentions.filter((m) => m !== actor.email);
-      if (direct.length > 0) {
-        notify({
-          type: "chat",
-          title: "You were mentioned in #" + active.name,
-          description: body,
-          link,
-          actor,
-          recipients: direct,
-          email: true,
-          mail: {
-            label: "Mention",
-            headline: "You were mentioned in #" + active.name,
-            intro: body,
-            rows: [["Channel", "#" + active.name]],
-            button: "Reply in chat",
-          },
-        });
+      const data = { name, description, members: [...members] };
+      if (isEdit) {
+        await updateGroup(group.id, data);
+        onSaved(group.id);
+      } else {
+        const id = await createGroup(data, { email: me });
+        onSaved(id);
       }
     } catch (err) {
       console.error(err);
-      setError("Message not sent. Try again.");
+      setError(err.message || "Could not save the group.");
+      setBusy(false);
+    }
+  }
+
+  async function archive() {
+    setBusy(true);
+    try {
+      await archiveGroup(group.id);
+      onArchived();
+    } catch (err) {
+      console.error(err);
+      setError("Could not archive the group.");
+      setBusy(false);
+    }
+  }
+
+  let saveLabel = isEdit ? "Save Changes" : "Create Group";
+  if (busy) saveLabel = "Saving…";
+
+  return (
+    <div className="modal-overlay" onClick={() => !busy && onClose()}>
+      <div className="modal-panel" onClick={(e) => e.stopPropagation()}>
+        <div className="modal-title">{isEdit ? "Manage group" : "New group chat"}</div>
+        {error && <div className="form-error">{error}</div>}
+
+        <div className="form-field">
+          <label className="form-label">Group name</label>
+          <input className="form-input" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Directors, MediComfort project" disabled={busy} autoFocus />
+        </div>
+        <div className="form-field">
+          <label className="form-label">Description (optional)</label>
+          <input className="form-input" value={description} onChange={(e) => setDescription(e.target.value)} disabled={busy} />
+        </div>
+
+        <div className="form-field">
+          <label className="form-label">Members ({members.size})</label>
+          <div className="ch-member-list">
+            {people.map((p) => (
+              <label key={p.email} className="ch-member">
+                <input type="checkbox" checked={members.has(p.email)} onChange={() => toggle(p.email)} disabled={busy} />
+                <span className="ch-avatar ch-avatar-sm">{initials(p.name)}</span>
+                <span className="ch-person-name">{p.name}</span>
+                {p.email === me && <span className="ch-dim">(you)</span>}
+              </label>
+            ))}
+          </div>
+          <div className="ch-hint">Only members can read this group. Leave yourself out and you can still manage it, but not read the messages.</div>
+        </div>
+
+        {confirmArchive && (
+          <div className="ch-confirm">
+            Archive <b>{group.name}</b>? It disappears for everyone. Messages are kept in the database.
+            <div className="ch-confirm-actions">
+              <button className="modal-btn-secondary" onClick={() => setConfirmArchive(false)} disabled={busy}>
+                Keep
+              </button>
+              <button className="modal-btn-danger" onClick={archive} disabled={busy}>
+                Archive group
+              </button>
+            </div>
+          </div>
+        )}
+
+        <div className="modal-actions">
+          {isEdit && !confirmArchive && (
+            <button className="modal-btn-danger ch-left" onClick={() => setConfirmArchive(true)} disabled={busy}>
+              Archive
+            </button>
+          )}
+          <button className="modal-btn-secondary" onClick={onClose} disabled={busy}>
+            Cancel
+          </button>
+          <button className="modal-btn-primary" onClick={save} disabled={busy}>
+            {saveLabel}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ---------------- Conversation ----------------
+
+function Thread({ chat, me, actor, directory, isAdmin, onManage, onBack }) {
+  const isMember = (chat.members || []).includes(me);
+  const isGroup = chat.type === "group";
+  const other = otherMember(chat, me);
+  const otherActive = isGroup || directory.some((p) => p.email === other);
+
+  const [messages, setMessages] = useState([]);
+  const [loaded, setLoaded] = useState(false);
+  const [error, setError] = useState("");
+  const [text, setText] = useState("");
+  const [sending, setSending] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const endRef = useRef(null);
+  const inputRef = useRef(null);
+
+  // Live messages for the open chat.
+  useEffect(() => {
+    if (!isMember) return undefined;
+    return subscribeMessages(
+      chat.id,
+      (list) => {
+        setMessages(list);
+        setLoaded(true);
+        setError("");
+      },
+      () => {
+        setLoaded(true);
+        setError("Could not load messages.");
+      }
+    );
+  }, [chat.id, isMember]);
+
+  // Scroll to the newest message.
+  useEffect(() => {
+    if (endRef.current) endRef.current.scrollIntoView({ block: "end" });
+  }, [messages.length, chat.id]);
+
+  // Mark as read while it's on screen.
+  const lastOther = [...messages].reverse().find((m) => m.authorEmail !== me && !m.pending);
+  const lastOtherMs = lastOther ? lastOther.date.getTime() : 0;
+  const readMs = lastReadMillis(chat, me);
+  useEffect(() => {
+    if (!isMember || !lastOtherMs || lastOtherMs <= readMs) return undefined;
+    const mark = () => {
+      if (!document.hidden) markChatRead(chat.id, me).catch((err) => console.error(err));
+    };
+    mark();
+    document.addEventListener("visibilitychange", mark);
+    return () => document.removeEventListener("visibilitychange", mark);
+  }, [chat.id, me, isMember, lastOtherMs, readMs]);
+
+  useEffect(() => {
+    if (inputRef.current) inputRef.current.focus();
+  }, [chat.id]);
+
+  async function send() {
+    const t = text.trim();
+    if (!t || sending) return;
+    setSending(true);
+    setError("");
+    try {
+      await sendMessage(chat.id, t, actor);
+      setText("");
+    } catch (err) {
+      console.error(err);
+      setError("Message not sent. " + (err.message || ""));
     } finally {
       setSending(false);
       if (inputRef.current) inputRef.current.focus();
     }
   }
 
-  async function handleDelete(m) {
+  async function confirmDelete() {
+    const m = deleteTarget;
+    setDeleteTarget(null);
     try {
-      await deleteMessage(active.id, m.id);
+      await deleteMessage(chat.id, m.id);
     } catch (err) {
       console.error(err);
-      setError("Could not delete message.");
+      setError("Could not delete the message.");
     }
   }
 
-  async function handleCreate() {
-    setNewError("");
-    const slug = slugChannel(newForm.name);
-    if (!slug) return setNewError("Channel name is required.");
-    if (channels.some((c) => c.name === slug)) return setNewError("#" + slug + " already exists.");
-    setCreating(true);
-    try {
-      const id = await createChannel(newForm, actor);
-      notify({ type: "chat", title: "New channel #" + slug, description: newForm.description || "Channel created", link: "/chat?c=" + id, actor });
-      setShowNew(false);
-      setNewForm({ name: "", description: "" });
-      openChannel(id);
-    } catch (err) {
-      console.error(err);
-      setNewError("Could not create channel.");
-    } finally {
-      setCreating(false);
-    }
-  }
-
-  async function handleSeed() {
-    setSeeding(true);
-    try {
-      await seedDefaultChannels(actor, channels.map((c) => c.name));
-    } catch (err) {
-      console.error(err);
-      setError("Could not create default channels.");
-    } finally {
-      setSeeding(false);
-    }
-  }
-
-  async function confirmArchive() {
-    if (!archiveTarget) return;
-    try {
-      await archiveChannel(archiveTarget.id);
-      setArchiveTarget(null);
-      setSearchParams({}, { replace: true });
-    } catch (err) {
-      console.error(err);
-      setError("Could not archive channel.");
-    }
-  }
-
-  // ---- render helpers ----
-  function renderText(body) {
-    return splitMentions(body, directory).map((part, i) => {
-      if (!part.mention) return <span key={i}>{part.text}</span>;
-      const mine = part.mention === "everyone" || part.mention === actor.email;
-      return (
-        <span key={i} className={"chat-mention" + (mine ? " is-me" : "")}>{part.text}</span>
-      );
-    });
-  }
-
-  const rows = [];
-  let lastDay = "";
-  let prev = null;
-  messages.forEach((m) => {
-    const day = m.date.toDateString();
-    if (day !== lastDay) {
-      rows.push({ kind: "day", key: "d-" + day, label: dayLabel(m.date) });
-      lastDay = day;
-      prev = null;
-    }
-    const grouped = prev && prev.authorEmail === m.authorEmail && m.date - prev.date < GROUP_WINDOW_MS;
-    rows.push({ kind: "msg", key: m.id, m, grouped });
-    prev = m;
-  });
-
-  const mentionsMe = (m) => m.mentionsAll || (m.mentions || []).includes(actor.email);
+  const title = chatTitle(chat, me, directory);
+  let subtitle = "Direct message";
+  if (isGroup) subtitle = (chat.members || []).length + " members · " + (chat.members || []).map((e) => nameForEmail(directory, e).split(" ")[0]).join(", ");
+  if (!isGroup && !otherActive) subtitle = "No longer on the team";
 
   return (
-    <AppLayout>
-      <div className="page-title">Chat</div>
+    <section className="ch-thread">
+      <header className="ch-thread-head">
+        <button type="button" className="ch-icon-btn ch-back" onClick={onBack} aria-label="Back to chats">
+          <ArrowLeft size={16} />
+        </button>
+        <Avatar chat={chat} me={me} directory={directory} />
+        <div className="ch-thread-titles">
+          <div className="ch-thread-title">{title}</div>
+          <div className="ch-thread-sub">{subtitle}</div>
+        </div>
+        {!isGroup && (
+          <span className="ch-private" title="Only the two of you can read this chat">
+            <Lock size={12} /> Private
+          </span>
+        )}
+        {isGroup && isAdmin && (
+          <button type="button" className="ch-head-btn" onClick={onManage}>
+            <Settings2 size={14} /> Manage
+          </button>
+        )}
+      </header>
 
-      <div className="chat">
-        <aside className="chat-side">
-          <div className="chat-side-head">
-            <span>Channels</span>
-            {isAdmin && (
-              <button className="chat-icon-btn" title="New channel" onClick={() => { setShowNew(true); setNewError(""); }}>
-                <Plus size={14} strokeWidth={2} />
-              </button>
-            )}
-          </div>
+      {!isMember && (
+        <div className="ch-empty">
+          <Lock size={22} />
+          <div>You're not a member of this group, so you can't read its messages.</div>
+          <div className="ch-dim">Add yourself under Manage if you need to.</div>
+        </div>
+      )}
 
-          <div className="chat-channel-list">
-            {channels.map((c) => (
-              <button
-                key={c.id}
-                className={"chat-channel" + (c.id === activeId ? " is-active" : "") + (isUnread(c) ? " is-unread" : "")}
-                onClick={() => openChannel(c.id)}
-                title={c.description || c.name}
-              >
-                <Hash size={14} strokeWidth={1.75} />
-                <span className="chat-channel-name">{c.name}</span>
-                {unreadCount(c) > 0 ? (
-                  <span className="chat-unread-count">{unreadCount(c) > 99 ? "99+" : unreadCount(c)}</span>
-                ) : (
-                  isUnread(c) && <span className="chat-unread-dot" />
-                )}
-              </button>
-            ))}
-
-            {channelsLoaded && channels.length === 0 && (
-              <div className="chat-side-empty">
-                No channels yet.
-                {isAdmin && (
-                  <button className="chat-seed-btn" onClick={handleSeed} disabled={seeding}>
-                    {seeding ? "Creating…" : "Create default channels"}
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
-        </aside>
-
-        <section className="chat-main">
-          {active ? (
-            <>
-              <div className="chat-main-head">
-                <div>
-                  <div className="chat-main-title"><Hash size={16} strokeWidth={2} />{active.name}</div>
-                  {active.description && <div className="chat-main-desc">{active.description}</div>}
-                </div>
-                {isAdmin && (
-                  <button className="chat-icon-btn" title="Archive channel" onClick={() => setArchiveTarget(active)}>
-                    <Archive size={14} strokeWidth={1.75} />
-                  </button>
-                )}
-              </div>
-
-              <div className="chat-messages">
-                {messages.length === 0 && (
-                  <div className="chat-empty">This is the start of #{active.name}. Say hello.</div>
-                )}
-                {rows.map((r) => {
-                  if (r.kind === "day") {
-                    return <div className="chat-day" key={r.key}><span>{r.label}</span></div>;
-                  }
-                  const m = r.m;
-                  const canDelete = m.authorEmail === actor.email || isAdmin;
-                  return (
-                    <div className={"chat-msg" + (r.grouped ? " is-grouped" : "") + (mentionsMe(m) ? " is-mention" : "")} key={r.key}>
-                      <div className="chat-msg-gutter">
-                        {r.grouped ? <span className="chat-msg-hover-time">{timeLabel(m.date)}</span> : <span className="chat-avatar">{initials(m.authorName)}</span>}
-                      </div>
-                      <div className="chat-msg-body">
-                        {!r.grouped && (
-                          <div className="chat-msg-top">
-                            <span className="chat-author">{m.authorName}</span>
-                            <span className="chat-time">{timeLabel(m.date)}</span>
-                          </div>
-                        )}
-                        <div className={"chat-text" + (m.pending ? " is-pending" : "")}>{renderText(m.text)}</div>
-                      </div>
-                      {canDelete && (
-                        <button className="chat-del" title="Delete message" onClick={() => handleDelete(m)}>×</button>
-                      )}
-                    </div>
-                  );
-                })}
-                <div ref={endRef} />
-              </div>
-
-              {error && <div className="chat-error">{error}</div>}
-
-              <div className="chat-composer">
-                {suggest.open && suggestions.length > 0 && (
-                  <div className="chat-suggest">
-                    {suggestions.map((s, i) => (
-                      <button
-                        key={s.key}
-                        className={"chat-suggest-item" + (i === suggest.index ? " is-active" : "")}
-                        onMouseDown={(e) => { e.preventDefault(); pickSuggestion(s); }}
-                      >
-                        <span className="chat-suggest-name">@{s.name}</span>
-                        <span className="chat-suggest-hint">{s.hint}</span>
-                      </button>
-                    ))}
-                  </div>
-                )}
-                <textarea
-                  ref={inputRef}
-                  className="chat-input"
-                  rows={1}
-                  value={text}
-                  placeholder={"Message #" + active.name + "  —  @ to mention, Shift+Enter for a new line"}
-                  onChange={onChangeText}
-                  onKeyDown={onKeyDown}
-                  onClick={(e) => detectMention(text, e.target.selectionStart)}
-                  disabled={sending}
-                />
-                <button className="chat-send" onClick={handleSend} disabled={sending || !text.trim()} title="Send">
-                  <Send size={15} strokeWidth={2} />
-                </button>
-              </div>
-            </>
-          ) : (
-            <div className="chat-empty chat-empty-main">
-              {error || (channelsLoaded ? "No channel selected." : "Loading chat…")}
+      {isMember && (
+        <div className="ch-messages">
+          {!loaded && <div className="ch-dim ch-center">Loading…</div>}
+          {loaded && messages.length === 0 && (
+            <div className="ch-empty">
+              <MessageSquarePlus size={22} />
+              <div>{isGroup ? "No messages yet. Say hello to the group." : "This is the start of your conversation with " + title + "."}</div>
             </div>
           )}
-        </section>
-      </div>
+          {messages.map((m, i) => {
+            const prev = messages[i - 1];
+            const mine = m.authorEmail === me;
+            const newDay = !prev || !sameDay(prev.date, m.date);
+            const grouped = prev && !newDay && prev.authorEmail === m.authorEmail && m.date - prev.date < 5 * 60000;
+            let rowCls = mine ? "ch-msg mine" : "ch-msg";
+            if (grouped) rowCls += " grouped";
+            if (m.pending) rowCls += " pending";
+            return (
+              <div key={m.id}>
+                {newDay && <div className="ch-day">{dayLabel(m.date)}</div>}
+                <div className={rowCls}>
+                  {!mine && !grouped && isGroup && <span className="ch-avatar ch-avatar-sm">{initials(m.authorName)}</span>}
+                  {!mine && grouped && isGroup && <span className="ch-avatar-spacer" />}
+                  <div className="ch-bubble-wrap">
+                    {!mine && !grouped && isGroup && <div className="ch-author">{m.authorName}</div>}
+                    <div className="ch-bubble">
+                      <Linkified text={m.text} />
+                    </div>
+                    {!grouped && <div className="ch-time">{timeOf(m.date)}</div>}
+                  </div>
+                  {mine && !m.pending && (
+                    <button type="button" className="ch-del" onClick={() => setDeleteTarget(m)} title="Delete message" aria-label="Delete message">
+                      <Trash2 size={12} />
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+          <div ref={endRef} />
+        </div>
+      )}
 
-      {showNew && (
-        <div className="modal-overlay" onClick={() => !creating && setShowNew(false)}>
-          <div className="modal-panel" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-title">New Channel</div>
-            {newError && <div className="form-error">{newError}</div>}
-            <div className="form-field">
-              <label className="form-label">Name</label>
-              <input className="form-input" value={newForm.name} onChange={(e) => setNewForm((f) => ({ ...f, name: e.target.value }))} disabled={creating} autoFocus placeholder="e.g. client-athena" />
-              {newForm.name && <div className="chat-slug">#{slugChannel(newForm.name)}</div>}
-            </div>
-            <div className="form-field">
-              <label className="form-label">Description</label>
-              <input className="form-input" value={newForm.description} onChange={(e) => setNewForm((f) => ({ ...f, description: e.target.value }))} disabled={creating} />
-            </div>
+      {error && <div className="form-error ch-error">{error}</div>}
+
+      {isMember && otherActive && (
+        <div className="ch-composer">
+          <textarea
+            ref={inputRef}
+            rows={1}
+            value={text}
+            maxLength={MAX_MESSAGE_LENGTH}
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                send();
+              }
+            }}
+            placeholder={"Message " + title + "…  (Enter to send, Shift+Enter for a new line)"}
+          />
+          <button type="button" className="ch-send" onClick={send} disabled={!text.trim() || sending} aria-label="Send">
+            <Send size={16} />
+          </button>
+        </div>
+      )}
+      {isMember && !otherActive && <div className="ch-closed">{title} is no longer on the team. This chat is read-only.</div>}
+
+      {deleteTarget && (
+        <div className="modal-overlay" onClick={() => setDeleteTarget(null)}>
+          <div className="modal-panel modal-panel-sm" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-title">Delete message</div>
+            <p className="modal-text">Delete this message for everyone? This cannot be undone.</p>
             <div className="modal-actions">
-              <button className="modal-btn-secondary" onClick={() => setShowNew(false)} disabled={creating}>Cancel</button>
-              <button className="modal-btn-primary" onClick={handleCreate} disabled={creating}>{creating ? "Creating…" : "Create Channel"}</button>
+              <button className="modal-btn-secondary" onClick={() => setDeleteTarget(null)}>
+                Cancel
+              </button>
+              <button className="modal-btn-danger" onClick={confirmDelete}>
+                Delete
+              </button>
             </div>
           </div>
         </div>
       )}
+    </section>
+  );
+}
 
-      {archiveTarget && (
-        <div className="modal-overlay" onClick={() => setArchiveTarget(null)}>
-          <div className="modal-panel modal-panel-sm" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-title">Archive Channel</div>
-            <p className="modal-text">
-              Archive <span className="modal-emphasis">#{archiveTarget.name}</span>? It disappears from the list. Its messages are kept in Firestore.
-            </p>
-            <div className="modal-actions">
-              <button className="modal-btn-secondary" onClick={() => setArchiveTarget(null)}>Cancel</button>
-              <button className="modal-btn-danger" onClick={confirmArchive}>Archive</button>
+// ---------------- Page ----------------
+
+function Chat() {
+  const { profile } = useAuth();
+  const actor = useActor();
+  const me = emailKey(actor.email);
+  const isAdmin = isAdminRole(roleOf(profile));
+  const hub = useNotifications();
+  const myChats = useMemo(() => hub?.chats || [], [hub?.chats]);
+  const unread = hub?.chatUnreadByChannel || {};
+
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeId = searchParams.get("c");
+
+  const [directory, setDirectory] = useState([]);
+  const [allGroups, setAllGroups] = useState([]);
+  const [filter, setFilter] = useState("");
+  const [picking, setPicking] = useState(false);
+  const [groupForm, setGroupForm] = useState(null);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let cancelled = false;
+    listUsers()
+      .then((users) => {
+        if (!cancelled) setDirectory(teamDirectory(users));
+      })
+      .catch((err) => console.error("Team directory failed:", err));
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Admins also see groups they're not in, so they can manage them.
+  useEffect(() => {
+    if (!isAdmin) return undefined;
+    return subscribeAllGroups(setAllGroups, () => setAllGroups([]));
+  }, [isAdmin]);
+
+  const chats = useMemo(() => {
+    const list = [...myChats];
+    allGroups.forEach((g) => {
+      if (!g.archived && !list.some((c) => c.id === g.id)) list.push({ ...g, notMember: true });
+    });
+    return list.sort((a, b) => (b.lastMillis || 0) - (a.lastMillis || 0));
+  }, [myChats, allGroups]);
+
+  const shown = chats.filter((c) => chatTitle(c, me, directory).toLowerCase().includes(filter.trim().toLowerCase()));
+  const active = chats.find((c) => c.id === activeId) || null;
+
+  function open(id) {
+    setSearchParams(id ? { c: id } : {});
+  }
+
+  async function startDirect(email) {
+    setPicking(false);
+    setError("");
+    try {
+      const id = await getOrCreateDirectChat(me, email);
+      open(id);
+    } catch (err) {
+      console.error(err);
+      setError("Could not open the chat. " + (err.message || ""));
+    }
+  }
+
+  const desktopPerm = hub?.desktopPerm;
+  let pageCls = "ch-page";
+  if (active) pageCls += " has-active";
+
+  return (
+    <AppLayout>
+      <div className={pageCls}>
+        {/* ---- Chat list ---- */}
+        <aside className="ch-list">
+          <div className="ch-list-head">
+            <div className="page-title">Chat</div>
+            <div className="ch-list-actions">
+              <button type="button" className="ch-head-btn" onClick={() => setPicking(true)} title="New direct chat">
+                <UserPlus size={14} /> New chat
+              </button>
+              {isAdmin && (
+                <button type="button" className="ch-head-btn" onClick={() => setGroupForm({ members: [me] })} title="New group chat">
+                  <Users size={14} /> New group
+                </button>
+              )}
             </div>
           </div>
-        </div>
+
+          <div className="ch-search">
+            <Search size={14} />
+            <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Search chats…" />
+            {filter && (
+              <button type="button" className="ch-icon-btn" onClick={() => setFilter("")} aria-label="Clear search">
+                <X size={12} />
+              </button>
+            )}
+          </div>
+
+          {desktopPerm === "default" && (
+            <button type="button" className="ch-desktop" onClick={hub.enableDesktop}>
+              <Bell size={14} /> Turn on desktop notifications
+            </button>
+          )}
+          {desktopPerm === "denied" && (
+            <div className="ch-desktop off">
+              <Bell size={14} /> Desktop notifications are blocked. Allow them for this site in your browser settings.
+            </div>
+          )}
+
+          {error && <div className="form-error ch-error">{error}</div>}
+
+          <div className="ch-items">
+            {chats.length === 0 && (
+              <div className="ch-list-empty">
+                No chats yet. Click <b>New chat</b> to message someone.
+              </div>
+            )}
+            {shown.map((c) => {
+              const count = unread[c.id] || 0;
+              const fromMe = c.lastMessageAuthorEmail === me;
+              let preview = c.lastMessageText || "";
+              if (preview && fromMe) preview = "You: " + preview;
+              if (preview && !fromMe && c.type === "group" && c.lastMessageAuthorName) preview = c.lastMessageAuthorName.split(" ")[0] + ": " + preview;
+              if (!preview) preview = c.type === "group" ? (c.members || []).length + " members" : "No messages yet";
+              if (c.notMember) preview = "You're not a member";
+              let cls = "ch-item";
+              if (c.id === activeId) cls += " active";
+              if (count > 0) cls += " unread";
+              return (
+                <button key={c.id} type="button" className={cls} onClick={() => open(c.id)}>
+                  <Avatar chat={c} me={me} directory={directory} />
+                  <span className="ch-item-text">
+                    <span className="ch-item-top">
+                      <span className="ch-item-name">{chatTitle(c, me, directory)}</span>
+                      <span className="ch-item-time">{listTime(c.lastMillis)}</span>
+                    </span>
+                    <span className="ch-item-bottom">
+                      <span className="ch-item-preview">{preview}</span>
+                      {count > 0 && <span className="ch-badge">{count > 99 ? "99+" : count}</span>}
+                    </span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </aside>
+
+        {/* ---- Conversation ---- */}
+        {active && (
+          <Thread
+            key={active.id}
+            chat={active}
+            me={me}
+            actor={actor}
+            directory={directory}
+            isAdmin={isAdmin}
+            onManage={() => setGroupForm(active)}
+            onBack={() => open(null)}
+          />
+        )}
+        {!active && (
+          <section className="ch-thread ch-thread-empty">
+            <div className="ch-empty">
+              <MessageSquarePlus size={28} />
+              <div>Select a chat, or start a new one.</div>
+              <div className="ch-dim">Direct messages are private to the two of you.</div>
+            </div>
+          </section>
+        )}
+      </div>
+
+      {picking && <NewChatModal directory={directory} me={me} onPick={startDirect} onClose={() => setPicking(false)} />}
+
+      {groupForm && (
+        <GroupModal
+          group={groupForm}
+          directory={directory}
+          me={me}
+          onSaved={(id) => {
+            setGroupForm(null);
+            open(id);
+          }}
+          onArchived={() => {
+            setGroupForm(null);
+            open(null);
+          }}
+          onClose={() => setGroupForm(null)}
+        />
       )}
     </AppLayout>
   );
