@@ -186,6 +186,13 @@ service cloud.firestore {
       allow delete: if isSignedIn();
     }
 
+    // Per-person "seen" markers for task comms (Dec 2026). Only you can read
+    // or change your own record; nothing in taskComms is touched.
+    match /taskCommReads/{uid} {
+      allow read, create, update: if isSignedIn() && request.auth.uid == uid;
+      allow delete: if false;
+    }
+
     // Meeting minutes (Rule 06): the writer edits; someone else approves.
     // The writer can never approve their own minutes.
     match /meetingMinutes/{minutesId} {

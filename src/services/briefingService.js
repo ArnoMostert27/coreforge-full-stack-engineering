@@ -15,7 +15,7 @@ import { listInvoices } from "./invoiceService";
 import { listPayments } from "./paymentService";
 import { listClients } from "./clientService";
 import { listIdeas, nextReviewDate } from "./ideaService";
-import { listAllComms, threadState } from "./taskCommService";
+import { listAllComms, threadState, getMyCommReads, isUnreadComm } from "./taskCommService";
 import { teamDirectory, emailKey, nameForEmail } from "../utils/people";
 import { toDate } from "../utils/dates";
 import { amountPaidForInvoice, outstanding } from "../utils/payment";
@@ -50,6 +50,9 @@ export async function loadBriefing(actor) {
   const me = emailKey(actor.email);
   // Finance (invoices, payments, subscriptions) is admins only.
   const canSeeFinance = actor.role === "admin";
+
+  // Read tracking is never cached: opening a thread must clear it here straight away.
+  const commReads = await getMyCommReads().catch(() => null);
 
   const [tasks, projects, users, meetings, myEntries, companyEntries, ideas, comms, invoices, payments, clients, finSubs, finIncome] = await Promise.all([
     safe(cached("tasks", listTasks)), safe(cached("projects", listProjects)), safe(cached("users", listUsers)), safe(cached("meetings", listMeetings)),
@@ -103,6 +106,8 @@ export async function loadBriefing(actor) {
   const myTaskIds = new Set(mine.map((t) => t.id));
   const recentComms = comms
     .filter((c) => myTaskIds.has(c.taskId) && c.kind !== "system" && c.authorEmail !== me && ms(c.createdAt) >= since)
+    // Only comms you haven't read yet (opening the thread clears them).
+    .filter((c) => !commReads || isUnreadComm(c, me, commReads))
     .map((c) => ({ taskId: c.taskId, task: c.taskTitle, kind: c.kind, message: c.message, by: c.authorName, at: ms(c.createdAt) }))
     .sort((a, b) => b.at - a.at)
     .slice(0, 8);

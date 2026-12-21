@@ -10,7 +10,8 @@ import { taskAssigneeIds, taskAssigneeNames, isAssignedTo } from "../utils/taskP
 import TaskComms from "../components/TaskComms";
 import { useActor } from "../hooks/useActor";
 import { notify } from "../services/activityService";
-import { logStatusChange } from "../services/taskCommService";
+import { logStatusChange, countCommsByTask, getMyCommReads } from "../services/taskCommService";
+import { emailKey } from "../utils/people";
 import { listTasks, updateTaskStatus, doneDaysLeft, DONE_RETENTION_DAYS } from "../services/taskService";
 import { listProjects } from "../services/projectService";
 import { listUsers } from "../services/userService";
@@ -51,7 +52,18 @@ function Kanban() {
 
   const [assigneeFilter, setAssigneeFilter] = useState("all");
   const [commsTask, setCommsTask] = useState(null);
+  const [commCounts, setCommCounts] = useState({});
   const actor = useActor();
+
+  // Unread comms per task (posted by someone else since you last opened the thread).
+  async function refreshCommCounts() {
+    try {
+      const reads = await getMyCommReads();
+      setCommCounts(await countCommsByTask(emailKey(actor.email), reads));
+    } catch (err) {
+      console.error(err);
+    }
+  }
 
   async function loadAll() {
     setLoading(true);
@@ -74,7 +86,12 @@ function Kanban() {
   }
 
   useEffect(() => {
-    loadAll();
+    // Deferred one tick so loading doesn't set state inside the effect body.
+    Promise.resolve().then(() => {
+      loadAll();
+      refreshCommCounts();
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   function projectName(projectId) {
@@ -230,6 +247,7 @@ function Kanban() {
                               onMouseDown={(e) => e.stopPropagation()}
                             >
                               <MessageSquareText size={13} strokeWidth={1.75} />
+                              {commCounts[t.id] && commCounts[t.id].unread > 0 && <span className="tc-unread-dot">{commCounts[t.id].unread}</span>}
                             </button>
                             {who && who.split(", ").slice(0, 3).map((name, i) => (
                               <span className="kanban-avatar" title={who} key={i} style={i > 0 ? { marginLeft: "-6px" } : undefined}>
@@ -283,6 +301,7 @@ function Kanban() {
           users={members}
           actor={actor}
           onClose={() => setCommsTask(null)}
+          onChanged={refreshCommCounts}
         />
       )}
     </AppLayout>

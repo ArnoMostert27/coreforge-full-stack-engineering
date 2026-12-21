@@ -1,6 +1,8 @@
 // src/components/TaskComms.jsx
 // Ticket-style communication thread for one task.
 // Opened from the Tasks list ("Comms") and from a Kanban card.
+// Dec 2026: opening a thread marks it read for you (and clears its bell
+// notifications), so nothing has to be deleted to clear a notification.
 
 import { useState, useEffect, useRef } from "react";
 import {
@@ -9,7 +11,9 @@ import {
   addTaskComm,
   deleteTaskComm,
   threadState,
+  markThreadRead,
 } from "../services/taskCommService";
+import { useNotifications } from "../context/NotificationContext";
 import { notify } from "../services/activityService";
 import { emailForUserId, initials } from "../utils/people";
 import { taskAssigneeIds } from "../utils/taskPeople";
@@ -35,6 +39,24 @@ function TaskComms({ task, users, actor, onClose, onChanged }) {
   const [message, setMessage] = useState("");
   const [posting, setPosting] = useState(false);
   const endRef = useRef(null);
+  const hub = useNotifications();
+  const hubRef = useRef(hub);
+  useEffect(() => {
+    hubRef.current = hub;
+  });
+
+  // Mark the thread read, and clear its bell notifications.
+  async function markRead() {
+    try {
+      await markThreadRead(task.id);
+      const h = hubRef.current;
+      const link = "/tasks?comms=" + task.id;
+      (h?.activity || []).filter((n) => !n.read && n.link === link).forEach((n) => h.markRead(n.id));
+      if (onChanged) onChanged();
+    } catch (err) {
+      console.error("Could not mark the thread read:", err);
+    }
+  }
 
   async function load() {
     setLoading(true);
@@ -50,7 +72,8 @@ function TaskComms({ task, users, actor, onClose, onChanged }) {
   }
 
   useEffect(() => {
-    load();
+    // Deferred one tick so the load doesn't set state inside the effect body.
+    Promise.resolve().then(load).then(markRead);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [task.id]);
 
@@ -96,7 +119,7 @@ function TaskComms({ task, users, actor, onClose, onChanged }) {
       setMessage("");
       setKind("update");
       await load();
-      if (onChanged) onChanged();
+      await markRead();
     } catch (err) {
       console.error(err);
       setError("Could not post. Try again.");

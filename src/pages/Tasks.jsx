@@ -11,10 +11,12 @@ import { useActor } from "../hooks/useActor";
 import { notify } from "../services/activityService";
 import {
   countCommsByTask,
+  getMyCommReads,
+  markAllThreadsRead,
   logStatusChange,
   deleteCommsForTask,
 } from "../services/taskCommService";
-import { emailForUserId } from "../utils/people";
+import { emailForUserId, emailKey } from "../utils/people";
 import { taskAssigneeIds, taskAssigneeNames, isAssignedTo } from "../utils/taskPeople";
 import { listProjects } from "../services/projectService";
 import { listUsers } from "../services/userService";
@@ -116,7 +118,7 @@ function Tasks() {
         listProjects(),
         listUsers(),
         // Comms counts are a nice-to-have: never let them block the task list.
-        countCommsByTask().catch(() => ({})),
+        loadCommCounts().catch(() => ({})),
       ]);
       setTasks(taskData);
       setProjects(projectData);
@@ -131,7 +133,9 @@ function Tasks() {
   }
 
   useEffect(() => {
-    loadAll();
+    // Deferred one tick so loading doesn't set state inside the effect body.
+    Promise.resolve().then(loadAll);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Notification links open a thread directly: /tasks?comms=<taskId>
@@ -147,12 +151,38 @@ function Tasks() {
     if (commsParam) setSearchParams({}, { replace: true });
   }
 
+  // { taskId: { total, unread } } — unread = posted by someone else since you last opened the thread.
+  async function loadCommCounts() {
+    const reads = await getMyCommReads();
+    return countCommsByTask(emailKey(actor.email), reads);
+  }
+
   async function refreshCounts() {
     try {
-      setCommCounts(await countCommsByTask());
+      setCommCounts(await loadCommCounts());
     } catch (err) {
       console.error(err);
     }
+  }
+
+  const unreadTaskIds = Object.keys(commCounts).filter((id) => commCounts[id] && commCounts[id].unread > 0);
+
+  async function markAllCommsRead() {
+    try {
+      await markAllThreadsRead(unreadTaskIds);
+      await refreshCounts();
+    } catch (err) {
+      console.error(err);
+    }
+  }
+
+  // Comms button badge: "2 new" (orange) when unread, otherwise the total (grey).
+  function commBadge(taskId) {
+    const c = commCounts[taskId];
+    if (!c) return null;
+    if (c.unread > 0) return <span className="tasks-comms-count tc-unread-count">{c.unread} new</span>;
+    if (c.total > 0) return <span className="tasks-comms-count">{c.total}</span>;
+    return null;
   }
 
   function projectName(projectId) {
@@ -398,6 +428,11 @@ function Tasks() {
           <span className="tasks-filter-count">
             {filtered.length} of {tasks.length}
           </span>
+          {unreadTaskIds.length > 0 && (
+            <button className="tc-mark-all" onClick={markAllCommsRead} title="Mark every task's comms as read">
+              Mark all comms read ({unreadTaskIds.length})
+            </button>
+          )}
         </div>
       )}
 
@@ -471,7 +506,7 @@ function Tasks() {
                 </div>
                 <div className="tasks-cell tasks-cell-actions">
                   <button className="tasks-action-btn tasks-comms-btn" onClick={() => openComms(t)} title="Task communications">
-                    Comms{commCounts[t.id] ? <span className="tasks-comms-count">{commCounts[t.id]}</span> : null}
+                    Comms{commBadge(t.id)}
                   </button>
                   <button className="tasks-action-btn" onClick={() => openEdit(t)}>
                     Edit
