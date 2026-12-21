@@ -1,7 +1,7 @@
 {
   "name": "coreforge-desktop",
   "productName": "CoreForge",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "CoreForge desktop app for Windows",
   "author": "Core Forge",
   "private": true,

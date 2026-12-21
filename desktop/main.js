@@ -129,7 +129,24 @@ let win = null;
 function applyThemeIcon(themeId) {
   if (!THEMES.includes(themeId)) return;
   const png = iconFile(themeId, "png");
+  const ico = iconFile(themeId, "ico");
   if (win && fs.existsSync(png)) win.setIcon(nativeImage.createFromPath(png));
+
+  // The taskbar BUTTON is drawn from the window's "app details", not from
+  // setIcon — so point those at the theme's .ico as well.
+  if (win && process.platform === "win32" && fs.existsSync(ico)) {
+    try {
+      win.setAppDetails({
+        appId: APP_ID,
+        appIconPath: ico,
+        appIconIndex: 0,
+        relaunchCommand: '"' + process.execPath + '"',
+        relaunchDisplayName: "CoreForge",
+      });
+    } catch (err) {
+      console.error("Could not set the taskbar icon:", err);
+    }
+  }
 
   const state = readState();
   if (state.theme !== themeId) {
