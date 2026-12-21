@@ -1,5 +1,6 @@
 // src/App.jsx
 // Implemented through Phase 6 + V2 (chat, rules of engagement, improvements).
+// Dec 2026: Leads (Business) — sales pipeline.
 
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import ProtectedRoute from "./components/ProtectedRoute";
@@ -14,6 +15,7 @@ import Tasks from "./pages/Tasks";
 import Kanban from "./pages/Kanban";
 import Milestones from "./pages/Milestones";
 import Team from "./pages/Team";
+import Leads from "./pages/Leads";
 import Clients from "./pages/Clients";
 import Contracts from "./pages/Contracts";
 import FinanceApp from "./finance/FinanceApp";
@@ -50,6 +52,7 @@ const IMPLEMENTED = {
   "/kanban": Kanban,
   "/milestones": Milestones,
   "/team": Team,
+  "/leads": Leads,
   "/clients": Clients,
   "/contracts": Contracts,
   "/finance": FinanceApp,
@@ -92,6 +95,7 @@ function App() {
         <Route path="/kanban" element={<ProtectedRoute><Kanban /></ProtectedRoute>} />
         <Route path="/milestones" element={<ProtectedRoute><Milestones /></ProtectedRoute>} />
         <Route path="/team" element={<ProtectedRoute><Team /></ProtectedRoute>} />
+        <Route path="/leads" element={<ProtectedRoute><Leads /></ProtectedRoute>} />
         <Route path="/clients" element={<ProtectedRoute><Clients /></ProtectedRoute>} />
         <Route path="/contracts" element={<ProtectedRoute><Contracts /></ProtectedRoute>} />
         {/* Invoices & Payments now live in the Finance app */}

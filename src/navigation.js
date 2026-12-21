@@ -3,6 +3,7 @@
 // Chat (Core), Improvements & Innovation (Business), Rules of Engagement (Knowledge).
 // Dec 2026: Knowledge Base (Knowledge) — company manuals, admin-approved.
 // Dec 2026: Updated Minutes (Knowledge) — official minutes per meeting.
+// Dec 2026: Leads (Business) — sales pipeline, before Clients.
 
 import {
   LayoutDashboard,
@@ -34,6 +35,7 @@ import {
   BadgeDollarSign,
   BookMarked,
   FileCheck2,
+  Target,
 } from "lucide-react";
 
 export const NAV_SECTIONS = [
@@ -58,6 +60,7 @@ export const NAV_SECTIONS = [
   {
     section: "Business",
     items: [
+      { to: "/leads", label: "Leads", icon: Target, ready: true },
       { to: "/clients", label: "Clients", icon: Building2, ready: true },
       { to: "/contracts", label: "Contracts", icon: FileText, ready: true },
       { to: "/finance", label: "Finance", icon: Landmark, ready: true },

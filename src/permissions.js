@@ -8,12 +8,13 @@
 //
 // Roles:
 //   admin      — everything (Finance, Accounts, Administration, Security, all Settings)
-//   manager    — business side + Rates
-//   marketing  — clients (full), contracts (view), work, knowledge
-//   developer  — work, engineering, clients (view), knowledge
+//   manager    — business side + Rates + Leads
+//   marketing  — leads, clients (full), contracts (view), work, knowledge
+//   developer  — work, engineering, clients (view), knowledge (no Leads)
 //
 // /finance (incl. invoices & payments) is admins only.
 // /rates is admins + managers.
+// /leads is admins + managers + marketing (developers never see leads).
 // /administration and /security are admins only (absent from every list).
 // /accounts is open to everyone, but non-admins only see the entries an admin
 // shared with them (read-only). Admins see and manage all of them.
@@ -47,6 +48,7 @@ export const ROLE_ACCESS = {
   admin: "*", // all routes
   manager: [
     "/dashboard",
+    "/leads",
     "/clients",
     "/contracts",
     "/meetings",
@@ -57,6 +59,7 @@ export const ROLE_ACCESS = {
   ],
   marketing: [
     "/dashboard",
+    "/leads", // full: add, edit, contact; delete is admins only
     "/clients", // full: add and edit clients
     "/contracts", // view only
     "/projects",

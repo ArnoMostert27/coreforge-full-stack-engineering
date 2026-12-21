@@ -101,6 +101,13 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // Leads (Dec 2026): admin, manager and marketing read, add and edit;
+    // only admins delete. Developers have no access.
+    match /leads/{leadId} {
+      allow read, create, update: if isSales();
+      allow delete: if isAdmin();
+    }
+
     // Contracts: admin, manager and marketing can view; admin and manager
     // add and edit; only admins delete. Developers have no access.
     match /contracts/{contractId} {
