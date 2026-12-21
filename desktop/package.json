@@ -1,0 +1,51 @@
+{
+  "name": "coreforge-desktop",
+  "productName": "CoreForge",
+  "version": "1.0.0",
+  "description": "CoreForge desktop app for Windows",
+  "author": "Core Forge",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis --publish never"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.coreforge.desktop",
+    "productName": "CoreForge",
+    "files": [
+      "main.js",
+      "preload.js",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "icons",
+        "to": "icons"
+      }
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": "nsis",
+      "icon": "icons/ember.ico"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "CoreForge",
+      "installerIcon": "icons/ember.ico",
+      "uninstallerIcon": "icons/ember.ico",
+      "artifactName": "CoreForge-Setup.exe",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false
+    }
+  }
+}

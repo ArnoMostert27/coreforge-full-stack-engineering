@@ -16,6 +16,13 @@
     <script>
       // Set the saved theme before anything paints, so a light theme never flashes dark.
       try { document.documentElement.dataset.theme = localStorage.getItem("cf-theme") || "ember"; } catch (e) { document.documentElement.dataset.theme = "ember"; }
+      // Tab icon follows the saved theme straight away too.
+      (function () {
+        var known = ["ember", "arctic-steel", "blueprint", "carbon-racing", "royal-sapphire", "arctic-intelligence", "platinum-executive"];
+        var id = document.documentElement.dataset.theme;
+        var link = document.querySelector('link[rel="icon"]');
+        if (link && known.indexOf(id) !== -1) link.setAttribute("href", "/icons/" + id + ".svg");
+      })();
     </script>
   </head>
   <body>

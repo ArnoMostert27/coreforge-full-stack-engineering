@@ -3,6 +3,8 @@
 // this device (localStorage). The colours themselves live in src/themes.css.
 // Each add-on theme also has its own logo (src/assets/themes/). Ember forge
 // keeps the original CoreForge logo — it is never changed.
+// Dec 2026: the app icon (tab icon, and in the desktop app the window, taskbar
+// and shortcut icons) also follows the theme — see applyTheme().
 
 import { useSyncExternalStore } from "react";
 import arcticSteelLogo from "./assets/themes/arctic-steel.webp";
@@ -63,6 +65,18 @@ export function applyTheme(id) {
   // Phone / installed-app status bar colour follows the theme background.
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute("content", theme.swatches[0]);
+
+  // Browser-tab icon follows the theme (public/icons/<theme>.svg).
+  const icon = document.querySelector('link[rel="icon"]');
+  if (icon) icon.setAttribute("href", "/icons/" + theme.id + ".svg");
+
+  // CoreForge desktop app (desktop/ folder): swap the window, taskbar and
+  // shortcut icons too. In a normal browser this does nothing.
+  try {
+    window.coreforgeDesktop?.setTheme(theme.id);
+  } catch {
+    /* not running in the desktop app */
+  }
 
   return theme.id;
 }
