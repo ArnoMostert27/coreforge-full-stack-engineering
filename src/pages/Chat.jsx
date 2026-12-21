@@ -275,7 +275,8 @@ function Thread({ chat, me, actor, directory, isAdmin, onManage, onBack }) {
 
   const [messages, setMessages] = useState([]);
   const [loaded, setLoaded] = useState(false);
-  const [error, setError] = useState("");
+  const [loadError, setLoadError] = useState(""); // can't read the messages
+  const [error, setError] = useState(""); // send / delete problems
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
@@ -290,11 +291,11 @@ function Thread({ chat, me, actor, directory, isAdmin, onManage, onBack }) {
       (list) => {
         setMessages(list);
         setLoaded(true);
-        setError("");
+        setLoadError("");
       },
-      () => {
+      (err) => {
         setLoaded(true);
-        setError("Could not load messages.");
+        setLoadError("Could not load messages. " + (err && err.message ? err.message : ""));
       }
     );
   }, [chat.id, isMember]);
@@ -389,7 +390,8 @@ function Thread({ chat, me, actor, directory, isAdmin, onManage, onBack }) {
       {isMember && (
         <div className="ch-messages">
           {!loaded && <div className="ch-dim ch-center">Loading…</div>}
-          {loaded && messages.length === 0 && (
+          {loadError && <div className="form-error ch-error">{loadError}</div>}
+          {loaded && !loadError && messages.length === 0 && (
             <div className="ch-empty">
               <MessageSquarePlus size={22} />
               <div>{isGroup ? "No messages yet. Say hello to the group." : "This is the start of your conversation with " + title + "."}</div>
