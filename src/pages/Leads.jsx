@@ -10,10 +10,11 @@
 // estimated value, follow-up date, status colours, status summary bar,
 // search + filters, group by, sort, list / Kanban views, duplicate warning,
 // email templates (Gmail / mail app / copy — no EmailJS), call + WhatsApp
-// buttons, activity log, Not interested = do not contact, convert to client.
+// buttons, activity log, Not interested = do not contact, convert to client,
+// CSV import (checked before saving) and CSV export of the leads shown.
 
 import { useEffect, useMemo, useState } from "react";
-import { Plus, Search, LayoutList, Columns3, X, AlertTriangle } from "lucide-react";
+import { Plus, Search, LayoutList, Columns3, X, AlertTriangle, Upload, Download } from "lucide-react";
 import AppLayout from "../components/AppLayout";
 import { useAuth } from "../context/AuthContext";
 import { useActor } from "../hooks/useActor";
@@ -29,6 +30,7 @@ import {
   logContact,
   convertToClient,
   deleteLead,
+  importLeads,
 } from "../services/leadService";
 import {
   ASSIGNABLE_ROLES,
@@ -55,11 +57,13 @@ import {
   statusCounts,
 } from "../utils/leads";
 import { emailKey, teamDirectory } from "../utils/people";
+import { exportLeadsCsv } from "../utils/leadsCsv";
 import LeadForm from "../components/leads/LeadForm";
 import LeadDetail from "../components/leads/LeadDetail";
 import EmailComposer from "../components/leads/EmailComposer";
 import LeadsList from "../components/leads/LeadsList";
 import LeadsBoard from "../components/leads/LeadsBoard";
+import LeadsImport from "../components/leads/LeadsImport";
 import "../components/Modal.css";
 import "./Leads.css";
 
@@ -108,6 +112,7 @@ function Leads() {
   const [pendingStatus, setPendingStatus] = useState(null); // { lead, status }
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
 
   // ---- Live leads ----
   useEffect(() => {
@@ -276,6 +281,18 @@ function Leads() {
               <Columns3 size={14} /> Kanban
             </button>
           </div>
+          <button type="button" className="leads-csv-btn" onClick={() => setImportOpen(true)} title="Import leads from a CSV file">
+            <Upload size={14} /> Import
+          </button>
+          <button
+            type="button"
+            className="leads-csv-btn"
+            onClick={() => exportLeadsCsv(sorted, directory)}
+            disabled={sorted.length === 0}
+            title="Export the leads shown (filters apply) to CSV"
+          >
+            <Download size={14} /> Export
+          </button>
           <button className="leads-new-btn" onClick={() => setFormLead("new")}>
             <Plus size={14} /> New Lead
           </button>
@@ -497,6 +514,16 @@ function Leads() {
           onSave={handleSave}
           onClose={() => setFormLead(null)}
           onOpenLead={openLead}
+        />
+      )}
+
+      {/* ---- CSV import ---- */}
+      {importOpen && (
+        <LeadsImport
+          existingLeads={leads}
+          assignees={assignees}
+          onImport={(items, fileName) => importLeads(items, actor, fileName)}
+          onClose={() => setImportOpen(false)}
         />
       )}
 

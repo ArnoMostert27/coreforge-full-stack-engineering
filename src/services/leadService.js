@@ -33,6 +33,7 @@ import {
   serverTimestamp,
   Timestamp,
   updateDoc,
+  writeBatch,
 } from "firebase/firestore";
 import { db } from "../firebase";
 import { CONTACT_STATUSES, LEADS_COLLECTION, PROJECT_TYPES, STATUS_MAP } from "../content/leadsConfig";
@@ -298,6 +299,39 @@ export async function convertToClient(lead, actor) {
 
   auditLog({ action: "convert", module: "leads", user: actor?.email, details: `Lead converted to client: ${lead.name}` });
   return clientId;
+}
+
+// ---------------- CSV import ----------------
+
+// items: [{ data, note }] already checked by mapCsvToLeads.
+// Saved in batches (one write per 400 leads), one audit entry for the import.
+export async function importLeads(items, actor, fileName = "CSV") {
+  const CHUNK = 400;
+  let saved = 0;
+  for (let start = 0; start < items.length; start += CHUNK) {
+    const batch = writeBatch(db);
+    items.slice(start, start + CHUNK).forEach(({ data, note }) => {
+      const clean = cleanLead(data);
+      const activity = [makeEntry(actor, "created", `Imported from ${fileName} as ${STATUS_MAP[clean.status].label}`)];
+      const n = (note || "").trim();
+      if (n) activity.push(makeEntry(actor, "note", n));
+      batch.set(doc(leadsRef), {
+        ...clean,
+        activity,
+        clientId: null,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+        statusChangedAt: serverTimestamp(),
+        lastContactedAt: CONTACT_STATUSES.includes(clean.status) ? serverTimestamp() : null,
+        createdByEmail: emailKey(actor?.email) || null,
+        createdByName: actor?.name || "Someone",
+      });
+    });
+    await batch.commit();
+    saved += Math.min(CHUNK, items.length - start);
+  }
+  auditLog({ action: "import", module: "leads", user: actor?.email, details: `Imported ${saved} leads from ${fileName}` });
+  return saved;
 }
 
 // ---------------- Delete (admins only) ----------------
