@@ -16,6 +16,23 @@
     <script>
       // Set the saved theme before anything paints, so a light theme never flashes dark.
       try { document.documentElement.dataset.theme = localStorage.getItem("cf-theme") || "ember"; } catch (e) { document.documentElement.dataset.theme = "ember"; }
+      // Display & text size (Settings → Display & accessibility) before first paint.
+      (function () {
+        try {
+          var d = JSON.parse(localStorage.getItem("cf-display") || "{}");
+          var root = document.documentElement;
+          var text = Number(d.text), zoom = Number(d.zoom);
+          if (text >= 0.8 && text <= 2) {
+            root.style.setProperty("--cf-text-scale", String(text));
+            root.dataset.cfText = text >= 1.25 ? "large" : "normal";
+          }
+          var app = window.coreforgeDesktop;
+          if (zoom >= 0.5 && zoom <= 3 && zoom !== 1 && !(app && app.setZoom)) {
+            root.style.zoom = String(zoom);
+            root.style.setProperty("--cf-zoom", String(zoom));
+          }
+        } catch (e) { /* defaults */ }
+      })();
       // Tab icon follows the saved theme straight away too.
       (function () {
         var known = ["ember", "arctic-steel", "blueprint", "carbon-racing", "royal-sapphire", "arctic-intelligence", "platinum-executive"];

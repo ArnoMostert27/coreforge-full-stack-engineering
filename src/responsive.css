@@ -1,0 +1,47 @@
+/* src/responsive.css
+   Makes CoreForge hold together on every screen: laptops, big monitors,
+   ultrawides, and with Display size / Text size turned up.
+   Loaded after the page styles, before themes.css. */
+
+/* ---- Big monitors: keep the page at a comfortable width, centred ---- */
+.shell-main { min-width: 0; }
+.shell-content {
+  width: 100%;
+  max-width: 2200px;
+  margin-inline: auto;
+  min-width: 0;
+}
+
+/* ---- Top bar: never wider than the window ----
+   Drops the e-mail, then the "Sign Out" label and title, as room runs out. */
+.shell-topbar { container-type: inline-size; container-name: topbar; gap: var(--cf-space-3); }
+.shell-topbar-title { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.shell-topbar-user { min-width: 0; flex-shrink: 1; }
+.shell-user-email { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@container topbar (max-width: 1050px) { .shell-user-email { display: none; } }
+@container topbar (max-width: 800px) { .shell-logout span, .shell-topbar-title { display: none; } }
+@container topbar (max-width: 520px) { .shell-user-role { display: none; } }
+@container topbar (max-width: 1400px) { :root[data-cf-text="large"] .shell-user-email { display: none; } }
+@container topbar (max-width: 1050px) { :root[data-cf-text="large"] .shell-logout span, :root[data-cf-text="large"] .shell-topbar-title { display: none; } }
+@container topbar (max-width: 700px) { :root[data-cf-text="large"] .shell-user-role { display: none; } }
+
+/* Long words, links and e-mail addresses wrap instead of pushing the page wide. */
+.shell-content { overflow-wrap: break-word; }
+.shell-content img,
+.shell-content video,
+.shell-content canvas,
+.shell-content iframe { max-width: 100%; }
+
+/* ---- Tables (Tasks, Clients, Projects, Invoices, Payments, Meetings, …) ----
+   If a table ever has less room than its columns need, it scrolls sideways
+   instead of cutting off the buttons on the right. Rows never squash smaller
+   than their columns. */
+.shell-content [class$="-table"] { overflow-x: auto; }
+.shell-content [class$="-table"] > [class*="-row"] { min-width: min-content; }
+
+/* ---- Modals: always fit on screen, scroll inside when tall ---- */
+.modal-overlay { overflow-y: auto; }
+.modal-panel {
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+}

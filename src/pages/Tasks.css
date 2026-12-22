@@ -88,6 +88,10 @@
   border: 1px solid var(--cf-border);
   border-radius: var(--cf-radius);
   overflow: hidden;
+  /* Columns respond to the table's own width (not the screen), so it works
+     with the sidebar open or closed, on any monitor and any Display size. */
+  container-type: inline-size;
+  container-name: tasks;
 }
 
 .tasks-row {
@@ -162,7 +166,8 @@
 }
 
 .tasks-cell-actions {
-  flex: 0 0 240px;
+  /* Comms ("2 new") + Edit + Delete; grows with Text size. */
+  flex: 0 0 calc(290px * var(--cf-text-scale, 1));
   display: flex;
   gap: var(--cf-space-2);
   justify-content: flex-end;
@@ -307,16 +312,58 @@
   line-height: 1.4;
 }
 
-/* Narrow screens: shed the least important columns so Assignee survives */
-@media (max-width: 1400px) {
+/* Less room: shed the least important columns first, so the title and the
+   Comms / Edit / Delete buttons always stay visible. Sizes are the TABLE's
+   width, so it works with the sidebar open or closed and at any Display size. */
+@container tasks (max-width: 1250px) {
   .tasks-cell-recur { display: none; }
 }
-@media (max-width: 1200px) {
+@container tasks (max-width: 1120px) {
   .tasks-cell-project { display: none; }
 }
-@media (max-width: 1000px) {
+@container tasks (max-width: 980px) {
   .tasks-assignee-name { display: none; }
-  .tasks-cell-assignee { flex: 0 0 62px; }
+  .tasks-cell-assignee { flex: 0 0 72px; }
+}
+
+/* Small: each task becomes a card — title on top, details and buttons below. */
+@container tasks (max-width: 860px) {
+  .tasks-row-header { display: none; }
+  .tasks-row { flex-wrap: wrap; align-items: center; padding: 6px 0; }
+  .tasks-cell { padding: 6px var(--cf-space-4); }
+  .tasks-cell-title { flex: 1 0 100%; min-width: 0; font-size: calc(14px * var(--cf-text-scale, 1)); }
+  .tasks-cell-assignee,
+  .tasks-cell-status,
+  .tasks-cell-priority,
+  .tasks-cell-due,
+  .tasks-cell-project,
+  .tasks-cell-recur { flex: 0 0 auto; }
+  .tasks-cell-actions { flex: 1 0 100%; justify-content: flex-start; flex-wrap: wrap; }
+}
+
+/* Large text (Settings → Text size 130%+): the same steps, earlier. */
+@container tasks (max-width: 1700px) {
+  :root[data-cf-text="large"] .tasks-cell-recur { display: none; }
+}
+@container tasks (max-width: 1500px) {
+  :root[data-cf-text="large"] .tasks-cell-project { display: none; }
+}
+@container tasks (max-width: 1300px) {
+  :root[data-cf-text="large"] .tasks-assignee-name { display: none; }
+  :root[data-cf-text="large"] .tasks-cell-assignee { flex: 0 0 72px; }
+}
+@container tasks (max-width: 1150px) {
+  :root[data-cf-text="large"] .tasks-row-header { display: none; }
+  :root[data-cf-text="large"] .tasks-row { flex-wrap: wrap; align-items: center; padding: 6px 0; }
+  :root[data-cf-text="large"] .tasks-cell { padding: 6px var(--cf-space-4); }
+  :root[data-cf-text="large"] .tasks-cell-title { flex: 1 0 100%; min-width: 0; font-size: calc(14px * var(--cf-text-scale, 1)); }
+  :root[data-cf-text="large"] .tasks-cell-assignee,
+  :root[data-cf-text="large"] .tasks-cell-status,
+  :root[data-cf-text="large"] .tasks-cell-priority,
+  :root[data-cf-text="large"] .tasks-cell-due,
+  :root[data-cf-text="large"] .tasks-cell-project,
+  :root[data-cf-text="large"] .tasks-cell-recur { flex: 0 0 auto; }
+  :root[data-cf-text="large"] .tasks-cell-actions { flex: 1 0 100%; justify-content: flex-start; flex-wrap: wrap; }
 }
 
 /* V2: Comms button + count */

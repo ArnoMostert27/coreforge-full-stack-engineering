@@ -7,6 +7,8 @@
 //   • the window + taskbar icon follow the theme you pick in CoreForge
 //   • the Desktop, Start menu and pinned-taskbar shortcuts follow it too
 //   • proper Windows notifications under the CoreForge name
+//   • zoom: Ctrl + / Ctrl - / Ctrl 0 and Ctrl + mouse wheel, kept in sync with
+//     Settings → Display & accessibility → Display size
 //
 // The site tells the shell about theme changes through preload.js
 // (window.coreforgeDesktop.setTheme), called from src/theme.js.
@@ -35,6 +37,11 @@ const THEMES = [
   "platinum-executive",
 ];
 const DEFAULT_THEME = "ember";
+
+// Zoom steps for Ctrl + / Ctrl - (the same sizes Settings offers, plus a few).
+const ZOOM_STEPS = [0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3];
+const MIN_ZOOM = 0.5;
+const MAX_ZOOM = 3;
 
 // ---------------- Small helpers ----------------
 
@@ -125,6 +132,25 @@ function updateShortcutIcons(themeId) {
 // ---------------- Window ----------------
 
 let win = null;
+
+// ---------------- Zoom ----------------
+
+function setZoom(factor, { tellPage }) {
+  if (!win || win.isDestroyed()) return;
+  const f = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Number(factor) || 1));
+  win.webContents.setZoomFactor(f);
+  // Settings shows the current size, so let the page know about keyboard zoom.
+  if (tellPage) win.webContents.send("cf:zoom-changed", Math.round(f * 100) / 100);
+}
+
+function stepZoom(direction) {
+  if (!win) return;
+  const now = win.webContents.getZoomFactor();
+  let next;
+  if (direction > 0) next = ZOOM_STEPS.find((z) => z > now + 0.001) ?? MAX_ZOOM;
+  else next = [...ZOOM_STEPS].reverse().find((z) => z < now - 0.001) ?? MIN_ZOOM;
+  setZoom(next, { tellPage: true });
+}
 
 function applyThemeIcon(themeId) {
   if (!THEMES.includes(themeId)) return;
@@ -221,11 +247,26 @@ function createWindow() {
     void url;
   });
 
-  // Keyboard: F5 / Ctrl+R reload, Ctrl+Shift+I developer tools.
+  // Ctrl + mouse wheel zoom.
+  win.webContents.on("zoom-changed", (_e, direction) => {
+    stepZoom(direction === "in" ? 1 : -1);
+  });
+
+  // Keyboard: Ctrl + / Ctrl - / Ctrl 0 zoom, F5 / Ctrl+R reload,
+  // Ctrl+Shift+I developer tools.
   win.webContents.on("before-input-event", (event, input) => {
     if (input.type !== "keyDown") return;
     const key = input.key.toLowerCase();
-    if (input.key === "F5" || (input.control && key === "r")) {
+    const zoomIn = input.control && (key === "=" || key === "+" || input.code === "NumpadAdd");
+    const zoomOut = input.control && (key === "-" || key === "_" || input.code === "NumpadSubtract");
+    const zoomReset = input.control && (key === "0" || input.code === "Numpad0");
+    if (zoomIn || zoomOut) {
+      stepZoom(zoomIn ? 1 : -1);
+      event.preventDefault();
+    } else if (zoomReset) {
+      setZoom(1, { tellPage: true });
+      event.preventDefault();
+    } else if (input.key === "F5" || (input.control && key === "r")) {
       win.webContents.reload();
       event.preventDefault();
     } else if (input.control && input.shift && key === "i") {
@@ -264,6 +305,14 @@ if (!app.requestSingleInstanceLock()) {
       if (!sameOrigin(event.senderFrame?.url || "")) return;
       if (typeof themeId !== "string" || !THEMES.includes(themeId)) return;
       applyThemeIcon(themeId);
+    });
+
+    // Settings → Display size.
+    ipcMain.on("cf:set-zoom", (event, factor) => {
+      if (!win || event.sender !== win.webContents) return;
+      if (!sameOrigin(event.senderFrame?.url || "")) return;
+      if (typeof factor !== "number" || !Number.isFinite(factor)) return;
+      setZoom(factor, { tellPage: false });
     });
 
     createWindow();

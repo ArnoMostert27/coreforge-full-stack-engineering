@@ -1,6 +1,7 @@
 // src/pages/Settings.jsx
-// Appearance (theme) is personal and open to everyone: it applies instantly and
-// is remembered on this device. Company, Application, Notifications and
+// Appearance (theme) and Display & accessibility (display size, text size) are
+// personal and open to everyone: they apply instantly and are remembered on this
+// device. Company, Application, Notifications and
 // Dashboard Density are company-wide and admins only ("Save Settings").
 
 import { useState, useEffect } from "react";
@@ -14,6 +15,14 @@ import {
 import { auditLog } from "../services/auditService";
 import { CURRENCY_OPTIONS } from "../utils/money";
 import { THEMES, getSavedTheme, saveTheme } from "../theme";
+import {
+  DISPLAY_SIZES,
+  TEXT_SIZES,
+  useDisplayPrefs,
+  saveDisplayPrefs,
+  resetDisplayPrefs,
+  isDesktopApp,
+} from "../display";
 import { roleOf, canEditCompanySettings } from "../permissions";
 import "./Settings.css";
 
@@ -27,6 +36,8 @@ function Settings() {
   const [error, setError] = useState("");
   const [savedMsg, setSavedMsg] = useState("");
   const [theme, setTheme] = useState(getSavedTheme);
+  const display = useDisplayPrefs();
+  const inDesktopApp = isDesktopApp();
 
   const actor = profile?.displayName || user?.email || "unknown";
 
@@ -135,6 +146,75 @@ function Settings() {
               ))}
             </div>
             <div className="set-hint">Applies instantly and is remembered on this device. Each team member picks their own.</div>
+          </div>
+        </div>
+
+        {/* Display & accessibility — everyone */}
+        <div className="set-panel set-panel-wide">
+          <div className="set-panel-title">Display &amp; Accessibility</div>
+
+          <div className="set-field">
+            <label className="set-label" id="set-display-size">Display size</label>
+            <div className="set-sub">Makes everything bigger: text, buttons, icons and spacing.</div>
+            <div className="set-seg" role="radiogroup" aria-labelledby="set-display-size">
+              {DISPLAY_SIZES.map((o) => (
+                <button
+                  key={o.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={Math.abs(display.zoom - o.value) < 0.001}
+                  className={"set-seg-btn" + (Math.abs(display.zoom - o.value) < 0.001 ? " is-active" : "")}
+                  onClick={() => saveDisplayPrefs({ zoom: o.value })}
+                >
+                  <span className="set-seg-value">{o.label}</span>
+                  {o.note && <span className="set-seg-note">{o.note}</span>}
+                </button>
+              ))}
+            </div>
+            {!DISPLAY_SIZES.some((o) => Math.abs(display.zoom - o.value) < 0.001) && (
+              <div className="set-hint">Current: {Math.round(display.zoom * 100)}% (set with the keyboard)</div>
+            )}
+          </div>
+
+          <div className="set-field">
+            <label className="set-label" id="set-text-size">Text size</label>
+            <div className="set-sub">Makes only the text bigger. Everything else stays the same size.</div>
+            <div className="set-seg" role="radiogroup" aria-labelledby="set-text-size">
+              {TEXT_SIZES.map((o) => (
+                <button
+                  key={o.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={Math.abs(display.text - o.value) < 0.001}
+                  className={"set-seg-btn" + (Math.abs(display.text - o.value) < 0.001 ? " is-active" : "")}
+                  onClick={() => saveDisplayPrefs({ text: o.value })}
+                >
+                  <span className="set-seg-value">{o.label}</span>
+                  {o.note && <span className="set-seg-note">{o.note}</span>}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="set-preview" aria-hidden="true">
+            <div className="set-preview-title">Preview</div>
+            <div className="set-preview-text">This is how text looks across CoreForge with your settings.</div>
+          </div>
+
+          <div className="set-display-foot">
+            <button
+              type="button"
+              className="set-reset-btn"
+              onClick={resetDisplayPrefs}
+              disabled={display.zoom === 1 && display.text === 1}
+            >
+              Reset to default
+            </button>
+            <div className="set-hint">
+              {inDesktopApp
+                ? "Shortcut: Ctrl + and Ctrl − (or Ctrl + mouse wheel) change the display size. Ctrl 0 resets it."
+                : "Applies instantly and is remembered on this device. Each team member picks their own."}
+            </div>
           </div>
         </div>
 
